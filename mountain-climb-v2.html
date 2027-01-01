@@ -1218,26 +1218,68 @@ function drawConfetti(dt) {
 
 // ── Start Screen SVG ───────────────────────────────────────────────
 const mountainSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
-<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e3a5f"/><stop offset="30%" stop-color="#3a7abf"/><stop offset="65%" stop-color="#87ceeb"/><stop offset="100%" stop-color="#f0d8a8"/></linearGradient>
-<linearGradient id="snowG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff"/><stop offset="100%" stop-color="#c8dff0"/></linearGradient>
-<linearGradient id="pk1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8a9db0"/><stop offset="50%" stop-color="#5a7088"/><stop offset="100%" stop-color="#3a4e60"/></linearGradient>
-<radialGradient id="glow" cx="0.82" cy="0.12" r="0.35" fx="0.82" fy="0.12"><stop offset="0%" stop-color="rgba(255,220,140,0.4)"/><stop offset="100%" stop-color="rgba(255,220,140,0)"/></radialGradient>
-<filter id="haze"><feGaussianBlur stdDeviation="3"/></filter></defs>
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2060cc"/><stop offset="40%" stop-color="#50a0ee"/><stop offset="75%" stop-color="#90d4ff"/><stop offset="100%" stop-color="#d0f0e8"/></linearGradient>
+<linearGradient id="peakDark" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3a5a8a"/><stop offset="100%" stop-color="#2a4068"/></linearGradient>
+<linearGradient id="peakMid" x1="1" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#5a80b0"/><stop offset="100%" stop-color="#4a6a90"/></linearGradient>
+<linearGradient id="peakLight" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8ab0d8"/><stop offset="100%" stop-color="#6a90b8"/></linearGradient>
+<linearGradient id="snowCap" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#d0e8f8"/></linearGradient>
+<linearGradient id="snowSide" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e0eef8"/><stop offset="100%" stop-color="#b8d0e0"/></linearGradient>
+</defs>
 <rect width="800" height="600" fill="url(#sky)"/>
-<circle cx="660" cy="72" r="140" fill="url(#glow)"/><circle cx="660" cy="72" r="22" fill="#ffe87a" opacity="0.7"/>
-<g fill="white" opacity="0.5"><circle cx="80" cy="28" r="1.2"/><circle cx="200" cy="18" r="1"/><circle cx="310" cy="40" r="1.3"/><circle cx="450" cy="22" r="0.9"/></g>
-<polygon points="0,420 70,340 160,380 250,310 340,360 440,285 540,340 640,275 740,320 800,290 800,600 0,600" fill="#7a98b0" opacity="0.35" filter="url(#haze)"/>
-<polygon points="70,600 400,88 730,600" fill="url(#pk1)"/>
-<polygon points="400,88 348,205 400,185 452,205" fill="white"/>
-<polygon points="348,205 325,270 370,240 400,248 430,240 475,270 452,205 400,185" fill="white" opacity="0.6"/>
-<polygon points="-20,600 130,175 280,480 180,600" fill="#6a8898" opacity="0.8"/>
-<polygon points="130,175 108,260 130,245 152,260" fill="white" opacity="0.7"/>
-<polygon points="520,600 660,185 800,480 800,600" fill="#6a8898"/>
-<polygon points="660,185 636,268 660,250 684,268" fill="white" opacity="0.7"/>
-<polygon points="0,530 80,498 160,520 250,495 340,515 430,490 520,510 610,488 700,505 800,485 800,600 0,600" fill="#3a6e35"/>
-<polygon points="0,540 100,515 200,530 300,508 400,525 500,502 600,518 700,498 800,512 800,600 0,600" fill="#2e5a28"/>
-<ellipse cx="400" cy="530" rx="120" ry="22" fill="#4a8ac0" opacity="0.7"/>
-<g fill="#1e4a1a"><polygon points="48,515 60,462 72,515"/><polygon points="105,520 115,478 125,520"/><polygon points="640,515 652,460 664,515"/><polygon points="700,512 714,455 728,512"/></g>
+<!-- wispy clouds -->
+<g opacity="0.6"><ellipse cx="120" cy="140" rx="55" ry="16" fill="white"/><ellipse cx="140" cy="135" rx="30" ry="12" fill="white"/></g>
+<g opacity="0.5"><ellipse cx="620" cy="100" rx="45" ry="14" fill="white"/><ellipse cx="640" cy="95" rx="25" ry="10" fill="white"/></g>
+<g opacity="0.4"><ellipse cx="350" cy="180" rx="35" ry="10" fill="white"/></g>
+<!-- distant range -->
+<polygon points="0,460 60,390 140,420 220,370 320,400 400,355 500,380 580,340 680,370 760,345 800,360 800,600 0,600" fill="#7a9ab8" opacity="0.3"/>
+<!-- main peak: dark face (left shadow) -->
+<polygon points="460,80 300,520 460,520" fill="url(#peakDark)"/>
+<!-- main peak: mid face (right lit) -->
+<polygon points="460,80 460,520 660,520" fill="url(#peakMid)"/>
+<!-- right ridge -->
+<polygon points="460,80 660,520 740,520 580,280" fill="url(#peakLight)" opacity="0.7"/>
+<!-- left ridge -->
+<polygon points="460,80 340,320 200,520 300,520" fill="#4a6a90" opacity="0.6"/>
+<!-- crack details on dark face -->
+<line x1="420" y1="200" x2="380" y2="380" stroke="#2a4060" stroke-width="1.5" opacity="0.4"/>
+<line x1="440" y1="260" x2="410" y2="400" stroke="#2a4060" stroke-width="1" opacity="0.3"/>
+<!-- snow highlight on right face -->
+<polygon points="460,80 480,160 530,300 490,340 460,200" fill="url(#snowSide)" opacity="0.5"/>
+<!-- snow cap -->
+<polygon points="460,80 430,170 460,155 490,170" fill="url(#snowCap)"/>
+<polygon points="430,170 415,220 445,200 460,210 475,200 505,230 490,170 460,155" fill="white" opacity="0.7"/>
+<!-- secondary snow streaks -->
+<polygon points="415,220 400,280 430,260 445,270 460,255 470,270 495,260 510,290 505,230 475,200 445,200" fill="white" opacity="0.4"/>
+<!-- flag at summit -->
+<line x1="460" y1="80" x2="460" y2="42" stroke="#8a7a6a" stroke-width="3"/>
+<polygon points="460,42 460,62 490,52" fill="#e04040"/>
+<rect x="462" y="48" width="8" height="8" fill="white" opacity="0.7" rx="1"/>
+<!-- foreground ridges -->
+<polygon points="0,500 100,400 180,450 250,390 300,430 350,520 0,520" fill="#5a7898" opacity="0.5"/>
+<polygon points="550,520 620,420 700,460 780,400 800,430 800,520" fill="#5a7898" opacity="0.5"/>
+<!-- volumetric cloud bank -->
+<g fill="white">
+<ellipse cx="100" cy="490" rx="120" ry="55"/><ellipse cx="200" cy="500" rx="90" ry="50"/>
+<ellipse cx="300" cy="485" rx="100" ry="55"/><ellipse cx="380" cy="495" rx="80" ry="45"/>
+<ellipse cx="460" cy="480" rx="90" ry="50"/><ellipse cx="540" cy="490" rx="85" ry="48"/>
+<ellipse cx="630" cy="485" rx="100" ry="55"/><ellipse cx="720" cy="495" rx="90" ry="50"/>
+<ellipse cx="50" cy="510" rx="80" ry="40"/><ellipse cx="800" cy="500" rx="70" ry="45"/>
+<!-- upper cloud puffs -->
+<ellipse cx="150" cy="470" rx="60" ry="35"/><ellipse cx="250" cy="465" rx="50" ry="30"/>
+<ellipse cx="500" cy="460" rx="55" ry="32"/><ellipse cx="600" cy="468" rx="50" ry="30"/>
+<ellipse cx="700" cy="472" rx="55" ry="30"/><ellipse cx="350" cy="468" rx="45" ry="28"/>
+<!-- highlight puffs -->
+<ellipse cx="180" cy="458" rx="35" ry="22" opacity="0.9"/><ellipse cx="530" cy="450" rx="30" ry="18" opacity="0.9"/>
+<ellipse cx="670" cy="458" rx="32" ry="20" opacity="0.9"/>
+</g>
+<!-- cloud shadows -->
+<g fill="#c0d8e8" opacity="0.4">
+<ellipse cx="130" cy="505" rx="100" ry="35"/><ellipse cx="350" cy="508" rx="80" ry="30"/>
+<ellipse cx="550" cy="505" rx="90" ry="32"/><ellipse cx="720" cy="510" rx="80" ry="30"/>
+</g>
+<!-- bottom fill behind clouds -->
+<rect x="0" y="510" width="800" height="90" fill="white"/>
 </svg>`;
 const _mountainImg = new Image();
 _mountainImg.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(mountainSVG);
@@ -1250,49 +1292,62 @@ function drawStartScreen() {
   if (_mountainImg.complete && _mountainImg.naturalWidth > 0) ctx.drawImage(_mountainImg, 0, 0, W, H);
   else drawGradientSky();
 
-  ctx.fillStyle = 'rgba(10,20,45,0.6)';
-  ctx.beginPath(); ctx.roundRect(W / 2 - 260, 38, 520, 140, 20); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.roundRect(W / 2 - 260, 38, 520, 140, 20); ctx.stroke();
-
   ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.font = '700 54px Fredoka, Arial';
-  ctx.fillText('Mountain Climb', W / 2 + 2, 102);
+
+  // Frosted glass title panel (left side, like reference)
+  ctx.fillStyle = 'rgba(180,210,240,0.35)';
+  ctx.beginPath(); ctx.roundRect(30, 60, 380, 200, 22); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(30, 60, 380, 200, 22); ctx.stroke();
+
+  // Bold block title text with outline effect
+  const tx = 220, ty1 = 140, ty2 = 210;
+  ctx.font = '700 72px Fredoka, Arial';
+  // Shadow
+  ctx.fillStyle = 'rgba(30,60,120,0.18)';
+  ctx.fillText('CLIMB', tx + 3, ty1 + 3);
+  ctx.fillText('THE MTN', tx + 3, ty2 + 3);
+  // White fill with dark stroke
+  ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(40,70,130,0.3)';
+  ctx.strokeText('CLIMB', tx, ty1); ctx.strokeText('THE MTN', tx, ty2);
   ctx.fillStyle = '#fff';
-  ctx.fillText('Mountain Climb', W / 2, 100);
-  ctx.fillStyle = 'rgba(200,225,255,0.9)'; ctx.font = '400 20px Fredoka, Arial';
-  ctx.fillText('Reach the summit! Jump over the goats!', W / 2, 152);
+  ctx.fillText('CLIMB', tx, ty1); ctx.fillText('THE MTN', tx, ty2);
+
+  // Subtitle
+  ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = '400 16px Fredoka, Arial';
+  ctx.fillText('Jump over goats, outsmart leopards, defeat the yeti!', W / 2, 300);
 
   const t = performance.now() / 1000;
+
+  // Play button
   const pulse = 0.7 + 0.3 * Math.sin(t * 2.5);
   ctx.shadowColor = 'rgba(80,160,255,0.5)'; ctx.shadowBlur = 12;
   ctx.fillStyle = `rgba(50,120,240,${pulse})`;
-  ctx.beginPath(); ctx.roundRect(W / 2 - 165, 385, 330, 64, 14); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(W / 2 - 165, 335, 330, 58, 14); ctx.fill();
   ctx.shadowBlur = 0;
-  ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.roundRect(W / 2 - 165, 385, 330, 64, 14); ctx.stroke();
-  ctx.fillStyle = '#fff'; ctx.font = '700 28px Fredoka, Arial';
-  ctx.fillText(isTouchDevice ? 'Tap to Play' : 'Press SPACE to Play', W / 2, 425);
-  ctx.fillStyle = 'rgba(200,220,255,0.6)'; ctx.font = '400 15px Fredoka, Arial';
-  ctx.fillText(isTouchDevice ? 'Use on-screen controls' : 'Arrow keys to move, SPACE to jump', W / 2, 475);
+  ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(W / 2 - 165, 335, 330, 58, 14); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = '700 26px Fredoka, Arial';
+  ctx.fillText(isTouchDevice ? 'Tap to Play' : 'Press SPACE to Play', W / 2, 372);
 
-  const btnW = 120, btnH = 40, btnY = 500, gap = 14;
+  // Level select buttons
+  const btnW = 120, btnH = 38, btnY = 415, gap = 14;
   const totalW = btnW * 3 + gap * 2;
   const btn1X = W / 2 - totalW / 2, btn2X = btn1X + btnW + gap, btn3X = btn2X + btnW + gap;
   const lvlBtns = [
-    { x: btn1X, label: '1: Mountain', color: 'rgba(60,160,80,0.75)' },
-    { x: btn2X, label: '2: Leopard', color: 'rgba(80,140,200,0.75)' },
-    { x: btn3X, label: '3: Avalanche', color: 'rgba(160,80,80,0.75)' },
+    { x: btn1X, label: '1: Mountain', color: 'rgba(60,160,80,0.8)' },
+    { x: btn2X, label: '2: Leopard', color: 'rgba(80,140,200,0.8)' },
+    { x: btn3X, label: '3: Avalanche', color: 'rgba(160,80,80,0.8)' },
   ];
   for (const b of lvlBtns) {
     ctx.fillStyle = b.color; ctx.beginPath(); ctx.roundRect(b.x, btnY, btnW, btnH, 10); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.roundRect(b.x, btnY, btnW, btnH, 10); ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = '600 15px Fredoka, Arial';
-    ctx.fillText(b.label, b.x + btnW / 2, btnY + 25);
+    ctx.fillStyle = '#fff'; ctx.font = '600 14px Fredoka, Arial';
+    ctx.fillText(b.label, b.x + btnW / 2, btnY + 24);
   }
-  ctx.fillStyle = 'rgba(200,220,255,0.45)'; ctx.font = '400 13px Fredoka, Arial';
-  ctx.fillText('Press 1, 2, or 3 to select level', W / 2, btnY + btnH + 18);
+  ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.font = '400 13px Fredoka, Arial';
+  ctx.fillText(isTouchDevice ? 'Tap a level or tap Play' : 'Press 1, 2, or 3 to select level', W / 2, btnY + btnH + 16);
   ctx.textAlign = 'left';
 
   drawStartScreen._btn1 = { x: btn1X, y: btnY, w: btnW, h: btnH };
