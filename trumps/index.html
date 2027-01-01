@@ -2,157 +2,96 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Trumps">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#1a6b3c">
+    <meta name="theme-color" content="#0b2416">
+    <meta name="description" content="Hawaii-style Bid Whist. You and North against East and West.">
     <title>Trumps - Hawaii Style Bid Whist</title>
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <link rel="apple-touch-icon" href="icon.svg">
+    <link rel="apple-touch-icon" href="icon-180.png">
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-    <div id="game-container">
-        <header id="game-header">
-            <h1><span style="font-style:normal">&#9824;</span> Trumps</h1>
-            <span id="game-status">Welcome to Trumps!</span>
-            <div id="header-buttons">
-                <button class="btn btn-small btn-green-bottle" id="drink-btn" title="Drink Green Bottles"><svg viewBox="0 0 24 48" width="14" height="28"><rect x="9" y="0" width="6" height="8" rx="1" fill="#c0c0c0"/><rect x="8" y="7" width="8" height="3" rx="1" fill="#b8b8b8"/><path d="M8 10 Q6 16 6 20 L6 44 Q6 47 9 47 L15 47 Q18 47 18 44 L18 20 Q18 16 16 10 Z" fill="#1b6e2a"/><path d="M8 10 Q6 16 6 20 L6 44 Q6 47 9 47 L12 47 L12 10 Z" fill="#237a32"/><rect x="6" y="22" width="12" height="10" rx="1" fill="#e8e8e8" opacity="0.9"/><text x="12" y="30" text-anchor="middle" font-size="5" font-weight="bold" fill="#1b6e2a" font-family="sans-serif">GB</text><ellipse cx="12" cy="18" rx="4" ry="1" fill="rgba(255,255,255,0.15)"/></svg></button>
-                <button class="btn btn-small btn-secondary" id="help-btn" title="Rules">?</button>
+    <div id="game">
+        <header id="topbar">
+            <h1><span aria-hidden="true">&#9824;&#xFE0E;</span> Trumps</h1>
+            <div id="score" aria-label="Hands won">
+                <div class="team" id="score-ns"></div>
+                <div class="team" id="score-ew"></div>
+            </div>
+            <div id="tools">
+                <button id="sober-btn" class="tool" hidden>Sober up</button>
+                <button id="drink-btn" class="tool bottle" aria-label="Drink green bottles" title="Drink green bottles">
+                    <svg viewBox="0 0 24 48" aria-hidden="true">
+                        <rect x="9" y="0" width="6" height="8" rx="1" fill="#c0c0c0"/>
+                        <rect x="8" y="7" width="8" height="3" rx="1" fill="#b8b8b8"/>
+                        <path d="M8 10Q6 16 6 20V44Q6 47 9 47H15Q18 47 18 44V20Q18 16 16 10Z" fill="#1b6e2a"/>
+                        <path d="M8 10Q6 16 6 20V44Q6 47 9 47H12V10Z" fill="#2c8a3b"/>
+                        <rect x="6" y="22" width="12" height="11" rx="1" fill="#eee"/>
+                        <path d="M12 24.5L13 27H15.5L13.5 28.5L14.3 31L12 29.5L9.7 31L10.5 28.5L8.5 27H11Z" fill="#c0262b"/>
+                    </svg>
+                    <span id="drink-count"></span>
+                </button>
+                <button id="help-btn" class="tool" aria-label="Rules" title="Rules">?</button>
             </div>
         </header>
 
-        <!-- Game table -->
-        <div id="table">
-            <!-- North (AI partner) -->
-            <div id="seat-north" class="seat seat-north">
-                <div class="player-label">North (Partner)</div>
-                <div class="hand" id="hand-north"></div>
-            </div>
+        <div id="contract" aria-live="polite"></div>
 
-            <!-- West (AI opponent) -->
-            <div id="seat-west" class="seat seat-west">
-                <div class="player-label">West</div>
-                <div class="hand" id="hand-west"></div>
-            </div>
+        <main id="table">
+            <section class="seat" id="seat-north"><div class="nameplate"></div><div class="backs"></div></section>
+            <section class="seat" id="seat-west"><div class="nameplate"></div><div class="backs"></div></section>
+            <section class="seat" id="seat-east"><div class="nameplate"></div><div class="backs"></div></section>
 
-            <!-- East (AI opponent) -->
-            <div id="seat-east" class="seat seat-east">
-                <div class="player-label">East</div>
-                <div class="hand" id="hand-east"></div>
-            </div>
+            <div id="center"></div>
 
-            <!-- Center play area -->
-            <div id="play-area">
-                <div id="played-cards"></div>
-            </div>
+            <section class="seat" id="seat-south">
+                <div id="status" role="status"></div>
+                <div class="nameplate"></div>
+                <div id="hand" aria-label="Your hand"></div>
+            </section>
 
-            <!-- South (Human player) -->
-            <div id="seat-south" class="seat seat-south">
-                <div class="player-label">You (South)</div>
-                <div class="hand" id="hand-south"></div>
-            </div>
-        </div>
-
-        <!-- Bidding panel -->
-        <div id="bid-panel" class="panel hidden">
-            <h2>Bidding</h2>
-            <div id="bid-controls"></div>
-        </div>
-
-        <!-- Kitty reveal panel -->
-        <div id="kitty-reveal-panel" class="panel hidden">
-            <h2>The Kitty</h2>
-            <div id="kitty-reveal-cards" class="kitty-card-row"></div>
-            <div id="kitty-reveal-info" class="bid-info"></div>
-            <button id="kitty-reveal-btn" class="btn btn-primary">Pick Up Kitty</button>
-        </div>
-
-        <!-- Kitty discard panel -->
-        <div id="kitty-panel" class="panel hidden">
-            <h2>Discard 4 Cards</h2>
-            <div id="kitty-cards"></div>
-            <div id="kitty-controls"></div>
-        </div>
-
-        <!-- Trump declaration panel -->
-        <div id="trump-panel" class="panel hidden">
-            <h2>Declare Trump</h2>
-            <div id="trump-info" class="bid-info"></div>
-            <div id="trump-controls"></div>
-        </div>
-
-        <!-- Hand result overlay -->
-        <div id="hand-result-panel" class="panel hidden">
-            <h2 id="hand-result-title"></h2>
-            <div id="hand-result-body"></div>
-            <button id="hand-result-btn" class="btn btn-primary">Next Hand</button>
-        </div>
-
-        <!-- Game over overlay -->
-        <div id="game-over-panel" class="panel hidden">
-            <h2 id="game-over-title"></h2>
-            <div id="game-over-body"></div>
-            <button id="game-over-btn" class="btn btn-primary">New Game</button>
-        </div>
-
-        <!-- Help / Rules overlay -->
-        <div id="help-panel" class="panel hidden">
-            <h2>How to Play Trumps</h2>
-            <div id="help-body" class="help-body">
-                <div class="help-section">
-                    <h3>Overview</h3>
-                    <p>Trumps is a 4-player card game played in partnerships (N/S vs E/W). You are South, partnered with North. Win packs (rounds of 4 cards) to score. First team to <strong>3 wins</strong> takes the game.</p>
-                </div>
-                <div class="help-section">
-                    <h3>The Deal</h3>
-                    <p>52 cards, no jokers. Each player gets 12 cards. 4 cards go to the <strong>kitty</strong>.</p>
-                </div>
-                <div class="help-section">
-                    <h3>Bidding</h3>
-                    <p>Starting left of the dealer, each player bids once in order, ending with the dealer. Bid 3-7 (packs above 6 your team will win). Choose <strong>High</strong> (ace is best) or <strong>Low</strong> (ace is best low). Low outranks High at the same number. First bidder must bid. Others may pass. Highest bidder wins.</p>
-                </div>
-                <div class="help-section">
-                    <h3>Kitty & Trump</h3>
-                    <p>The bid winner picks up the 4 kitty cards, discards 4, then declares the <strong>trump suit</strong>. If you were first bidder and won, you can choose direction and trump after seeing the kitty.</p>
-                </div>
-                <div class="help-section">
-                    <h3>Playing Packs</h3>
-                    <p>Bid winner leads first. You <strong>must follow suit</strong> if you can. If you can't, play any card (including trump). Highest card in the led suit wins, unless trumped. In <strong>Low</strong>, the lowest card wins.</p>
-                </div>
-                <div class="help-section">
-                    <h3>Scoring</h3>
-                    <p>If the bidding team takes enough packs (6 + bid), they win the hand. Otherwise, the defending team wins. If the defense clinches early, the hand ends immediately. First to <strong>3 hand wins</strong> takes the game.</p>
-                </div>
-                <div class="help-section">
-                    <h3>Bolos</h3>
-                    <p><strong>BOLOS</strong> — bidding team wins all 12 packs! <strong>SIDE BOLOS</strong> — bidding team wins 11 of 12. <strong>REVERSE BOLOS</strong> — defense clinches without the bidding team winning a single pack.</p>
-                </div>
-            </div>
-            <button class="btn btn-primary" id="help-close-btn">Got It</button>
-        </div>
-
-        <!-- Scoreboard -->
-        <div id="scoreboard">
-            <div class="team-score">
-                <span class="team-name">N/S (You)</span>
-                <span class="score" id="score-ns">0</span>
-            </div>
-            <div id="scoreboard-bid" class="scoreboard-bid"></div>
-            <div class="team-score">
-                <span class="team-name">E/W</span>
-                <span class="score" id="score-ew">0</span>
-            </div>
-        </div>
+            <div id="stage" hidden></div>
+        </main>
     </div>
+
+    <dialog id="dialog"></dialog>
+
+    <template id="rules">
+        <h2>How to play</h2>
+        <div class="rules">
+            <h3>The idea</h3>
+            <p>Four players, two teams: you and North against East and West. Each round of four cards is a <b>pack</b>. Your team bids how many packs it can win, then tries to do it. The first team to win <b>3 hands</b> wins the game.</p>
+            <h3>The deal</h3>
+            <p>Everyone gets 12 cards. The last 4 go face down as the <b>kitty</b>.</p>
+            <h3>Bidding</h3>
+            <p>Starting left of the dealer and ending with the dealer, each player bids once. A bid is the number of packs <b>above six</b>: bid 3 and your team needs 9 of the 12. Say <b>High</b> (ace best, 2 worst) or <b>Low</b> (ace best, then 2, king worst). Low beats High at the same number. The first bidder can't pass.</p>
+            <h3>Kitty and trump</h3>
+            <p>The winning bidder takes any of the 4 kitty cards, discards the same number, and names the <b>trump</b> suit.</p>
+            <h3>Playing</h3>
+            <p>The winning bidder leads. <b>Follow suit if you can</b>; if you can't, play anything. The best trump wins the pack, or the best card of the suit led if nobody trumped. The winner leads next.</p>
+            <p>Slide along your hand to look through it. Let go on a card to play it, or slide off your hand to cancel.</p>
+            <h3>Scoring</h3>
+            <p>Make the bid and your team wins the hand. Fall short and the other team does, and the hand stops as soon as the bid can't be made.</p>
+            <h3>Bolos</h3>
+            <p><b>Bolos</b>: the bidders win all 12 packs. <b>Side Bolos</b>: they make the bid with 11. <b>Reverse Bolos</b>: the bid is set before the bidders win a single pack.</p>
+        </div>
+        <div class="actions">
+            <button class="btn" data-act="new">New game</button>
+            <button class="btn primary" data-act="close" autofocus>Got it</button>
+        </div>
+    </template>
 
     <script src="js/card.js"></script>
     <script src="js/deck.js"></script>
     <script src="js/player.js"></script>
     <script src="js/game.js"></script>
-    <script src="js/ui.js"></script>
     <script src="js/ai.js"></script>
+    <script src="js/ui.js"></script>
     <script src="js/main.js"></script>
 </body>
 </html>

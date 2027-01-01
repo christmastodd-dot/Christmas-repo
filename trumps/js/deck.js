@@ -1,49 +1,25 @@
-/**
- * Deck — 52-card deck for Hawaii Trumps (no jokers).
- * Handles creation, shuffling, and dealing.
- */
+/** Deck — builds, shuffles and deals a 52-card deck (no jokers). */
 
 class Deck {
-    constructor() {
-        this.cards = [];
-        this.build();
+    static build() {
+        return SUITS.flatMap(suit => RANKS.map(rank => new Card(suit, rank)));
     }
 
-    /** Build a fresh 52-card deck. */
-    build() {
-        this.cards = [];
-        for (const suit of SUITS) {
-            for (const rank of RANKS) {
-                this.cards.push(new Card(suit, rank));
-            }
-        }
-    }
-
-    /** Fisher-Yates shuffle. */
-    shuffle() {
-        for (let i = this.cards.length - 1; i > 0; i--) {
+    /** Fisher-Yates, in place. */
+    static shuffle(cards) {
+        for (let i = cards.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
-            [this.cards[i], this.cards[j]] = [this.cards[j], this.cards[i]];
+            [cards[i], cards[j]] = [cards[j], cards[i]];
         }
+        return cards;
     }
 
-    /**
-     * Deal the deck for a 4-player Hawaii Trumps game.
-     * Returns { hands: [hand0, hand1, hand2, hand3], kitty: Card[] }
-     * Each hand has 12 cards, kitty has 4 cards.
-     */
-    deal() {
-        this.build();
-        this.shuffle();
-
-        const hands = [[], [], [], []];
-        // Deal 12 cards to each player (round-robin)
-        for (let i = 0; i < 48; i++) {
-            hands[i % 4].push(this.cards[i]);
-        }
-        // Remaining 4 cards go to kitty
-        const kitty = this.cards.slice(48, 52);
-
-        return { hands, kitty };
+    /** 12 cards to each of four players, 4 to the kitty. */
+    static deal() {
+        const cards = Deck.shuffle(Deck.build());
+        return {
+            hands: [0, 1, 2, 3].map(p => cards.slice(p * 12, p * 12 + 12)),
+            kitty: cards.slice(48),
+        };
     }
 }
