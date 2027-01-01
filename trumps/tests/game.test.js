@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { Card, Game, AI, MAX_BID } = require('./load.js')();
 
-Object.assign(AI.settings, { playSamples: 8, bidSamples: 10, kittySamples: 8 });
+Object.assign(AI.settings, { playSamples: 8, bidSamples: 10 });
 
 const bid = (amount, direction) => ({ amount, direction });
 
@@ -37,8 +37,22 @@ test('everyone bids once, ending with the dealer', () => {
     g.placeBid(3, null);
     assert.equal(g.turn, g.dealer);
     g.placeBid(0, null);
-    assert.equal(g.phase, 'kitty');
+    assert.equal(g.phase, 'trump');
     assert.equal(g.bidWinner, 1);
+});
+
+test('trump is named after winning the bid and before the kitty', () => {
+    const g = new Game();
+    g.startHand();
+    g.placeBid(1, bid(3, 'high'));
+    [2, 3, 0].forEach(p => g.placeBid(p, null));
+    assert.throws(() => g.takeKitty(g.kitty.slice()));
+    g.declareTrump('hearts');
+    assert.equal(g.phase, 'kitty');
+    assert.throws(() => g.declareTrump('spades'));
+    g.takeKitty([]);
+    assert.equal(g.phase, 'playing');
+    assert.equal(g.turn, 1);
 });
 
 test('the first bidder cannot pass', () => {
@@ -79,6 +93,7 @@ test('any number of kitty cards can be taken, and the hand returns to 12', () =>
         g.startHand();
         g.placeBid(1, bid(3, 'low'));
         [2, 3, 0].forEach(p => g.placeBid(p, null));
+        g.declareTrump('clubs');
         g.takeKitty(g.kitty.slice(0, n));
         const hand = g.players[1].hand;
         assert.equal(hand.length, 12 + n);
@@ -86,7 +101,7 @@ test('any number of kitty cards can be taken, and the hand returns to 12', () =>
             assert.throws(() => g.discard(hand.slice(0, n - 1)));
             g.discard(hand.slice(0, n));
         }
-        assert.equal(g.phase, 'trump');
+        assert.equal(g.phase, 'playing');
         assert.equal(g.players[1].hand.length, 12);
     }
 });
@@ -137,10 +152,9 @@ test('400 full AI hands: every play legal, every pack counted', () => {
         if (g.gameWinner) g.newGame();
         g.startHand();
         while (g.phase === 'bidding') g.placeBid(g.turn, AI.decideBid(g, g.turn));
+        g.declareTrump(AI.chooseTrump(g, g.bidWinner));
         g.takeKitty(g.kitty.slice());
-        const plan = AI.planKitty(g, g.bidWinner);
-        g.discard(plan.discards);
-        g.declareTrump(plan.suit);
+        g.discard(AI.chooseDiscards(g, g.bidWinner));
         let result = null;
         while (!result) {
             if (g.playCard(g.turn, AI.chooseCard(g, g.turn))) result = g.resolvePack().result;
@@ -159,9 +173,10 @@ test('a Low bidder keeps its low cards', () => {
     g.placeBid(1, bid(3, 'low'));
     [2, 3, 0].forEach(p => g.placeBid(p, null));
     const c = (s, ranks) => ranks.map(r => new Card(s, r));
+    g.declareTrump('spades');
     g.takeKitty(g.kitty.slice());
     g.players[1].hand = [...c('spades', [14, 2, 3, 4, 5, 6]), ...c('hearts', [14, 2, 13, 12]), ...c('clubs', [14, 13, 12]), ...c('diamonds', [14, 13, 12])];
-    const plan = AI.planKitty(g, 1);
-    assert.equal(plan.suit, 'spades');
-    assert.ok(plan.discards.every(x => x.rank === 13 || x.rank === 12), plan.discards.map(x => x.id).join());
+    const discards = AI.chooseDiscards(g, 1);
+    assert.equal(discards.length, 4);
+    assert.ok(discards.every(x => x.rank === 13 || x.rank === 12), discards.map(x => x.id).join());
 });

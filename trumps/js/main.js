@@ -78,7 +78,7 @@
         UI.setStatus('');
         await live(wait(900));
 
-        // ── Kitty and trump ──
+        // ── Trump, then kitty ──
         const winner = game.players[game.bidWinner];
         UI.hideStage();
         UI.announce(winner.isHuman ? 'You won the bid' : `${winner.name} won the bid`,
@@ -87,23 +87,24 @@
 
         if (winner.isHuman) {
             UI.clearCenter();
+            game.declareTrump(await live(UI.askTrump(game)));
+            UI.renderHand(me.hand);
             const taken = await live(UI.askKitty(game));
             game.takeKitty(taken);
             if (game.phase === 'discard') game.discard(await live(UI.askDiscard(game, taken)));
-            UI.renderHand(me.hand);
-            game.declareTrump(await live(UI.askTrump(game)));
             UI.hideStage();
         } else {
-            UI.setStatus(`${winner.name} is looking at the kitty`);
-            game.takeKitty(game.kitty.slice());
-            UI.renderSeats(game);
-            const plan = await live(think(1100, () => AI.planKitty(game, winner.index)));
-            game.discard(plan.discards);
-            game.declareTrump(plan.suit);
-            UI.renderSeats(game);
+            UI.setStatus(`${winner.name} is choosing trump`);
+            game.declareTrump(await live(think(900, () => AI.chooseTrump(game, winner.index))));
+            UI.renderHand(me.hand);
             UI.announce(`${winner.name} names trump`, suitIcon(game.trumpSuit), `${SUIT_NAMES[game.trumpSuit]}, ${game.direction}`);
             UI.setStatus('');
             await live(wait(1500));
+            UI.setStatus(`${winner.name} picks up the kitty`);
+            game.takeKitty(game.kitty.slice());
+            UI.renderSeats(game);
+            game.discard(await live(think(1000, () => AI.chooseDiscards(game, winner.index))));
+            UI.setStatus('');
         }
 
         // ── Play ──

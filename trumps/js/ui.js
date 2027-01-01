@@ -290,7 +290,7 @@ const UI = {
             <p>Tap a card to leave it behind</p>
             <div class="row"></div>
             <div class="actions"><button class="btn primary"></button></div>`);
-        this.setStatus(`You bid ${bidText(game.currentBid)}`);
+        this.setStatus(`You bid ${bidText(game.currentBid)}, ${SUIT_NAMES[game.trumpSuit].toLowerCase()} trump`);
         const btn = panel.querySelector('.btn');
         const refresh = () => {
             btn.textContent = !taking.size ? 'Take none' : taking.size === 4 ? 'Take all 4'
@@ -354,7 +354,7 @@ const UI = {
         const me = game.players[0];
         const panel = this.showStage(`
             <h2>Name trump</h2>
-            <p>You bid ${bidText(game.currentBid)}</p>
+            <p>You bid ${bidText(game.currentBid)}. You’ll see the kitty next</p>
             <div class="suits">${SUITS.map(s => `<button class="btn" data-suit="${s}">${suitIcon(s)}<span>${SUIT_NAMES[s]}<small>You have ${me.cardsOfSuit(s).length}</small></span></button>`).join('')}</div>`);
         this.setStatus('');
         return new Promise(resolve => {

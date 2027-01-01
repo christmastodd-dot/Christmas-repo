@@ -3,7 +3,7 @@
  * on its own (see tests/). The controller in main.js decides when things happen;
  * this class decides whether they are allowed and what they lead to.
  *
- * Phases: idle -> bidding -> kitty -> discard -> trump -> playing -> scored
+ * Phases: idle -> bidding -> trump -> kitty -> discard -> playing -> scored
  */
 
 const PACKS_PER_HAND = 12;
@@ -107,10 +107,19 @@ class Game {
             this.currentBid = { playerIndex, amount: bid.amount, direction: bid.direction };
         }
         this.bids.push({ playerIndex, bid });
-        if (this.bids.length === 4) this.phase = 'kitty';
+        if (this.bids.length === 4) this.phase = 'trump';
     }
 
-    // ─── Kitty and trump ──────────────────────────────────
+    // ─── Trump, then kitty ────────────────────────────────
+
+    /** The bid winner names trump before seeing the kitty. */
+    declareTrump(suit) {
+        this._expect('trump');
+        if (!SUITS.includes(suit)) throw new Error('Unknown suit.');
+        this.trumpSuit = suit;
+        this.players.forEach(p => p.sortHand(this.direction, suit));
+        this.phase = 'kitty';
+    }
 
     /** The bid winner takes any 0–4 of the kitty cards. */
     takeKitty(cards) {
@@ -121,8 +130,9 @@ class Game {
         this.kitty = this.kitty.filter(c => !ids.has(c.id));
         const winner = this.players[this.bidWinner];
         winner.hand.push(...taken);
-        winner.sortHand(this.direction);
-        this.phase = taken.length ? 'discard' : 'trump';
+        winner.sortHand(this.direction, this.trumpSuit);
+        if (taken.length) this.phase = 'discard';
+        else this._startPlay();
     }
 
     /** ...and discards back down to twelve. */
@@ -136,15 +146,11 @@ class Game {
         }
         winner.hand = kept;
         this.discards = cards.slice();
-        this.phase = 'trump';
+        this._startPlay();
     }
 
-    declareTrump(suit) {
-        this._expect('trump');
-        if (!SUITS.includes(suit)) throw new Error('Unknown suit.');
-        this.trumpSuit = suit;
+    _startPlay() {
         this.leader = this.bidWinner;
-        this.players.forEach(p => p.sortHand(this.direction, suit));
         this.phase = 'playing';
     }
 

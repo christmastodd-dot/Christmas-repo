@@ -14,7 +14,7 @@ const AI = (() => {
     const ALL = 0x1fff;
     const ACE = 12; // strongest card in a suit, in either direction
 
-    const settings = { playSamples: 200, bidSamples: 200, kittySamples: 150 };
+    const settings = { playSamples: 200, bidSamples: 200 };
 
     const top = m => 31 - Math.clz32(m);
     const low = m => 31 - Math.clz32(m & -m);
@@ -201,8 +201,11 @@ const AI = (() => {
 
     // ─── Bidding ──────────────────────────────────────────
 
-    /** Chance of making each bid if this player declares: { trump, chance: {3: p, ...} }. */
-    function rateOwnHand(player, dir) {
+    /**
+     * Chance of making each bid if this player declares: { trump, chance: {3: p, ...} },
+     * with the trump suit that gives the best chance of making `goal`.
+     */
+    function rateOwnHand(player, dir, goal) {
         const mine = toMasks(player.hand, dir);
         const unseen = unseenFrom(player.hand, dir);
         const suits = [0, 1, 2, 3].sort((a, b) => power(mine, b) - power(mine, a)).slice(0, 2);
@@ -219,7 +222,7 @@ const AI = (() => {
                     if (packs >= BOOK + n) chance[n] += 1 / settings.bidSamples;
                 }
             }
-            if (!best || chance[MIN_BID] > best.chance[MIN_BID]) best = { trump, chance };
+            if (!best || chance[goal] > best.chance[goal]) best = { trump, chance };
         }
         return best;
     }
@@ -256,7 +259,7 @@ const AI = (() => {
             let amount = MIN_BID;
             while (amount <= MAX_BID && !game.isLegalBid({ amount, direction })) amount++;
             if (amount > MAX_BID) continue;
-            const chance = rateOwnHand(player, direction).chance[amount];
+            const chance = rateOwnHand(player, direction, amount).chance[amount];
             if (!best || chance > best.chance) best = { amount, direction, chance };
         }
         if (!best) return null;
@@ -269,31 +272,20 @@ const AI = (() => {
         return best.chance > ifPass + 0.03 ? bid : null;
     }
 
-    // ─── Kitty and trump ──────────────────────────────────
+    // ─── Trump and kitty ──────────────────────────────────
 
-    /** Called with all 16 cards in hand. Returns { suit, discards }. */
-    function planKitty(game, playerIndex) {
-        const player = game.players[playerIndex];
+    /** Name trump from the twelve cards in hand; the kitty is still face down. */
+    function chooseTrump(game, playerIndex) {
+        const { trump } = rateOwnHand(game.players[playerIndex], game.direction, game.currentBid.amount);
+        return SUITS[trump];
+    }
+
+    /** Called with the kitty in hand. Returns the cards to throw away. */
+    function chooseDiscards(game, playerIndex) {
+        const { hand } = game.players[playerIndex];
         const dir = game.direction;
-        const all = toMasks(player.hand, dir);
-        const unseen = unseenFrom(player.hand, dir);
-        const suits = [0, 1, 2, 3].sort((a, b) => power(all, b) - power(all, a)).slice(0, 3);
-        let best = null;
-        for (const trump of suits) {
-            const mine = all.slice();
-            const dropped = shed(mine, trump, player.hand.length - PACKS_PER_HAND);
-            let score = 0;
-            for (let i = 0; i < settings.kittySamples; i++) {
-                const packs = simContract(randomDeal(playerIndex, mine, unseen).hands, playerIndex, trump);
-                score += (packs >= game.needed ? 1 : 0) + packs * 0.02;
-            }
-            if (!best || score > best.score) best = { score, trump, dropped };
-        }
-        const drop = new Set(best.dropped);
-        return {
-            suit: SUITS[best.trump],
-            discards: player.hand.filter(c => drop.has(encode(c, dir))),
-        };
+        const drop = new Set(shed(toMasks(hand, dir), SUITS.indexOf(game.trumpSuit), hand.length - PACKS_PER_HAND));
+        return hand.filter(c => drop.has(encode(c, dir)));
     }
 
     // ─── Card play ────────────────────────────────────────
@@ -414,5 +406,5 @@ const AI = (() => {
         return choices[best];
     }
 
-    return { settings, decideBid, planKitty, chooseCard };
+    return { settings, decideBid, chooseTrump, chooseDiscards, chooseCard };
 })();

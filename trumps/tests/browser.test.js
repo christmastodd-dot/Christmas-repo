@@ -51,7 +51,7 @@ for (const [name, [width, height, touch]] of Object.entries(SCREENS)) {
             const errors = [];
             page.on('pageerror', e => errors.push(e.message));
             await page.goto(PAGE);
-            await page.evaluate(() => Object.assign(AI.settings, { playSamples: 10, bidSamples: 10, kittySamples: 10 }));
+            await page.evaluate(() => Object.assign(AI.settings, { playSamples: 10, bidSamples: 10 }));
             const press = async (selector, opts) => (touch
                 ? page.locator(selector).first().tap(opts) : page.locator(selector).first().click(opts));
 
@@ -65,6 +65,9 @@ for (const [name, [width, height, touch]] of Object.entries(SCREENS)) {
                     if (UI.onPick) return document.querySelector('#stage:not([hidden])') ? 'discard' : 'play';
                     return null;
                 })).jsonValue();
+                if (step === 'kitty' || step === 'discard') {
+                    assert.ok(await page.evaluate(() => trumpsGame.trumpSuit), 'trump is named before the kitty is shown');
+                }
                 seen.add(step);
                 await page.waitForTimeout(step === 'play' ? 0 : 350); // let the deal animation finish
                 assert.deepEqual(await page.evaluate(inspect), [], `during ${step}`);
