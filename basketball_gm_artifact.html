@@ -973,6 +973,34 @@ function generateSchedule(rng) {
 // ═══════════════════════════════════════════════════════════════════
 // SEASON SIMULATION
 // ═══════════════════════════════════════════════════════════════════
+function simWeek() {
+  return simGames(7);
+}
+function simGames(maxDays) {
+  const rng = new RNG(G.rngState++);
+  let gamesSimmed = 0;
+  const startDay = G.scheduleIdx;
+  const endDay = startDay + maxDays;
+  while (G.scheduleIdx < G.schedule.length) {
+    const game = G.schedule[G.scheduleIdx];
+    if (game.day >= endDay) break;
+    game.played = true; G.scheduleIdx++;
+    const home = getTeam(game.homeId); const away = getTeam(game.awayId);
+    const result = simGame(rng, home, away);
+    if (result.homeScore > result.awayScore) { home.wins++; away.losses++; } else { away.wins++; home.losses++; }
+    for (const [pid, gs] of Object.entries(result.homeStats)) { const p = home.roster.find(pl => pl.id == pid); if (p) accumulateStats(p, gs); }
+    for (const [pid, gs] of Object.entries(result.awayStats)) { const p = away.roster.find(pl => pl.id == pid); if (p) accumulateStats(p, gs); }
+    gamesSimmed++;
+  }
+  if (G.scheduleIdx >= G.schedule.length) {
+    computeAwards();
+    G.phase = "playoffs";
+    G.messages.push(`Regular season complete. ${userTeam().wins}-${userTeam().losses}.`);
+    setupPlayoffs();
+  } else {
+    G.messages.push(`Simulated ${gamesSimmed} games. Record: ${userTeam().wins}-${userTeam().losses}.`);
+  }
+}
 function simMonth() {
   const rng = new RNG(G.rngState++);
   let gamesSimmed = 0;
@@ -1209,6 +1237,16 @@ function goToOffseason() {
         team.roster.push(player);
       }
     }
+  }
+
+  // Auto-fill user team to minimum 10 players with cheapest FAs
+  const ut = getTeam(G.userTeamId);
+  while (ut.roster.length < 10 && G.freeAgents.length) {
+    const cheap = [...G.freeAgents].sort((a, b) => desiredSalary(a) - desiredSalary(b));
+    const target = cheap[0];
+    target.contract = {salary: MIN_SALARY, years: 1};
+    G.freeAgents = G.freeAgents.filter(p => p.id !== target.id);
+    ut.roster.push(target);
   }
 
   // Reset records
@@ -1509,7 +1547,7 @@ function render() {
     h('h1', {}, `${ut.city} ${ut.name}`),
     h('div', {className: 'header-info'},
       h('span', {className: 'season-badge'}, `${G.season}`),
-      h('span', {className: 'record-badge'}, G.phase === "regular_season" ? `${ut.wins}-${ut.losses}` : G.phase.replace("_", " ").toUpperCase()),
+      h('span', {className: 'record-badge'}, G.phase === "regular_season" ? `${ut.wins}-${ut.losses} (${ut.wins + ut.losses}/82)` : G.phase.replace("_", " ").toUpperCase()),
       h('span', {className: 'hide-mobile text-muted'}, `OVR ${teamOvr(ut)} | Cap ${fmtSalary(teamCapSpace(ut))}`)
     )
   );
@@ -1552,6 +1590,10 @@ function render() {
   // Action bar
   const actionBar = h('div', {className: 'action-bar'});
   if (G.phase === "regular_season") {
+    const gamesPlayed = G.schedule.filter(g => g.played).length;
+    const totalGames = G.schedule.length;
+    actionBar.appendChild(h('span', {className: 'text-muted', style: {fontSize: '0.6875rem', alignSelf: 'center'}}, `${gamesPlayed}/${totalGames} games`));
+    actionBar.appendChild(h('button', {className: 'btn-secondary', onclick: () => { simWeek(); render(); }}, 'Sim Week'));
     actionBar.appendChild(h('button', {className: 'btn-primary', onclick: () => { simMonth(); render(); }}, 'Sim Month'));
     actionBar.appendChild(h('button', {className: 'btn-secondary', onclick: () => { simRestOfSeason(); render(); }}, 'Sim Rest'));
   } else if (G.phase === "playoffs") {
@@ -1570,7 +1612,17 @@ function render() {
     actionBar.appendChild(h('button', {className: 'btn-primary', onclick: () => { startNewSeason(); currentView = "dashboard"; render(); }}, 'Start Season'));
   }
   actionBar.appendChild(h('button', {className: 'btn-secondary btn-sm', onclick: () => { if (saveGame()) showToast("Game saved!"); else showToast("Save failed."); }}, 'Save'));
+  actionBar.appendChild(h('button', {className: 'btn-secondary btn-sm', onclick: () => { if (confirm("Start a new game? Unsaved progress will be lost.")) { G = null; localStorage.removeItem("bball_gm_save"); render(); } }}, 'New Game'));
   app.appendChild(actionBar);
+
+  // Roster warning
+  if (ut && ut.roster.length < 10 && (G.phase === "free_agency" || G.phase === "draft")) {
+    const warn = h('div', {className: 'toast', style: {background: 'var(--red-dim)', border: '1px solid var(--red)', bottom: '120px', pointerEvents: 'auto'}},
+      `Warning: Roster has only ${ut.roster.length} players. Sign free agents before starting the season!`
+    );
+    document.body.appendChild(warn);
+    setTimeout(() => warn.remove(), 4000);
+  }
 }
 
 // ── TEAM SELECT ──────────────────────────────────────────────────
@@ -1765,6 +1817,36 @@ function renderStandings(main) {
 // ── LEADERS ──────────────────────────────────────────────────────
 function renderLeaders(main) {
   const allPlayers = G.teams.flatMap(t => t.roster.map(p => ({...p, teamAbbr: t.abbr}))).filter(p => p.stats.gp >= 10);
+
+  if (!allPlayers.length) {
+    // Show previous season leaders from history
+    if (G.history.length && G.history[G.history.length - 1].awards) {
+      const lastAwards = G.history[G.history.length - 1].awards;
+      const panel = h('div', {className: 'panel'});
+      panel.appendChild(h('h2', {}, `${G.history[G.history.length - 1].season} Season Awards`));
+      if (lastAwards.MVP) panel.appendChild(h('div', {style: {fontSize: '0.875rem', marginBottom: '8px'}}, h('span', {className: 'badge badge-gold'}, 'MVP'), ` ${lastAwards.MVP.name} - ${lastAwards.MVP.stats}`));
+      if (lastAwards.ROTY) panel.appendChild(h('div', {style: {fontSize: '0.875rem', marginBottom: '8px'}}, h('span', {className: 'badge badge-green'}, 'ROTY'), ` ${lastAwards.ROTY.name} - ${lastAwards.ROTY.stats}`));
+      ["1st Team All-World", "2nd Team All-World", "3rd Team All-World"].forEach(team => {
+        if (lastAwards[team]) {
+          panel.appendChild(h('h3', {style: {marginTop: '12px'}}, team));
+          const tbl = h('table', {}); const tbody = h('tbody', {});
+          lastAwards[team].forEach(p => {
+            tbody.appendChild(h('tr', {},
+              h('td', {style: {fontWeight: '600'}}, p.name),
+              h('td', {className: 'text-muted'}, `${p.pos} | ${p.team}`),
+              h('td', {className: 'text-right'}, p.stats)
+            ));
+          });
+          tbl.appendChild(tbody); panel.appendChild(tbl);
+        }
+      });
+      main.appendChild(panel);
+    } else {
+      main.appendChild(h('div', {className: 'panel'}, h('p', {className: 'text-muted'}, 'Season stats will appear after games are played.')));
+    }
+    return;
+  }
+
   const cats = [
     {name: "Scoring", fn: ppg, fmt: v => v.toFixed(1), suffix: "PPG"},
     {name: "Rebounds", fn: rpg, fmt: v => v.toFixed(1), suffix: "RPG"},
