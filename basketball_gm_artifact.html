@@ -152,8 +152,18 @@ nav {
   border-bottom: 1px solid var(--border);
   overflow-x: auto;
   scrollbar-width: none;
+  position: relative;
 }
 nav::-webkit-scrollbar { display: none; }
+nav::after {
+  content: '';
+  position: sticky;
+  right: 0;
+  flex-shrink: 0;
+  width: 24px;
+  background: linear-gradient(to right, transparent, var(--surface-1));
+  pointer-events: none;
+}
 nav button {
   background: none;
   color: var(--text-2);
@@ -343,13 +353,31 @@ select, input[type="number"] {
 @media (max-width: 600px) {
   .grid-2 { grid-template-columns: 1fr; }
   .grid-3 { grid-template-columns: 1fr 1fr; }
-  .hide-mobile { display: none; }
+  .hide-mobile { display: none !important; }
   main { padding: 8px; }
-  .panel { padding: 12px; }
+  .panel { padding: 10px; margin-bottom: 8px; }
+  header { padding: 0 10px; height: 44px; min-height: 44px; gap: 6px; }
+  header h1 { font-size: 0.8125rem; }
+  .header-info { gap: 6px; font-size: 0.6875rem; }
+  nav { padding: 2px 8px; gap: 0; -webkit-overflow-scrolling: touch; }
+  nav button { padding: 6px 10px; font-size: 0.6875rem; flex-shrink: 0; }
+  .action-bar { padding: 8px; gap: 6px; }
+  .action-bar button { padding: 6px 10px; font-size: 0.75rem; }
+  .action-bar .text-muted { font-size: 0.625rem !important; }
+  table { font-size: 0.6875rem; }
+  th, td { padding: 5px 4px; }
+  .stat-tile .value { font-size: 1.25rem; }
+  .stat-tile .label { font-size: 0.625rem; }
+  .stat-tile { padding: 8px; }
+  .rating-bar .bar-label { width: 80px; font-size: 0.6875rem; }
+  .rating-bar .bar-value { width: 24px; }
+  .modal { padding: 16px; border-radius: 8px; }
+  .toast { bottom: 70px; font-size: 0.75rem; padding: 8px 16px; max-width: 90vw; }
+  select { max-width: 100%; font-size: 0.75rem; }
 }
 
 /* Scrollable table wrapper */
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 </style>
 </head>
 <body>
@@ -1750,7 +1778,7 @@ function renderRoster(main) {
   const tbl = h('table', {});
   tbl.appendChild(h('thead', {}, h('tr', {},
     h('th', {}, 'Name'), h('th', {}, 'Pos'), h('th', {className:'text-right'}, 'OVR'),
-    h('th', {className:'text-right'}, 'POT'), h('th', {className:'text-right'}, 'Age'),
+    h('th', {className:'text-right hide-mobile'}, 'POT'), h('th', {className:'text-right hide-mobile'}, 'Age'),
     h('th', {className:'text-right hide-mobile'}, 'PPG'), h('th', {className:'text-right hide-mobile'}, 'RPG'),
     h('th', {className:'text-right hide-mobile'}, 'APG'), h('th', {className:'text-right'}, 'Salary'),
     h('th', {className:'text-right hide-mobile'}, 'Yrs'), h('th', {})
@@ -1762,8 +1790,8 @@ function renderRoster(main) {
       h('td', {}, h('span', {className: 'clickable', onclick: () => showPlayer(p.id)}, playerName(p))),
       h('td', {className: 'text-muted'}, p.pos),
       h('td', {className: 'text-right', style: {fontWeight: '700', color: ratingColor(ovr)}}, `${ovr}`),
-      h('td', {className: 'text-right text-muted'}, `${p.potential}`),
-      h('td', {className: 'text-right'}, `${p.age}`),
+      h('td', {className: 'text-right text-muted hide-mobile'}, `${p.potential}`),
+      h('td', {className: 'text-right hide-mobile'}, `${p.age}`),
       h('td', {className: 'text-right hide-mobile'}, p.stats.gp ? ppg(p).toFixed(1) : '-'),
       h('td', {className: 'text-right hide-mobile'}, p.stats.gp ? rpg(p).toFixed(1) : '-'),
       h('td', {className: 'text-right hide-mobile'}, p.stats.gp ? apg(p).toFixed(1) : '-'),
@@ -1885,7 +1913,7 @@ function renderFreeAgents(main) {
   const tbl = h('table', {});
   tbl.appendChild(h('thead', {}, h('tr', {},
     h('th', {}, 'Name'), h('th', {}, 'Pos'), h('th', {className:'text-right'}, 'OVR'),
-    h('th', {className:'text-right'}, 'Age'), h('th', {className:'text-right'}, 'Asking'), h('th', {})
+    h('th', {className:'text-right hide-mobile'}, 'Age'), h('th', {className:'text-right'}, 'Asking'), h('th', {})
   )));
   const tbody = h('tbody', {});
   sorted.forEach(p => {
@@ -1895,9 +1923,9 @@ function renderFreeAgents(main) {
       h('td', {}, h('span', {className: 'clickable', onclick: () => showPlayer(p.id)}, playerName(p))),
       h('td', {className: 'text-muted'}, p.pos),
       h('td', {className: 'text-right', style: {fontWeight: '700', color: ratingColor(ovr)}}, `${ovr}`),
-      h('td', {className: 'text-right'}, `${p.age}`),
+      h('td', {className: 'text-right hide-mobile'}, `${p.age}`),
       h('td', {className: 'text-right'}, fmtSalary(ask)),
-      h('td', {}, h('button', {className: 'btn-success btn-sm', onclick: () => {
+      h('td', {style: {textAlign: 'right'}}, h('button', {className: 'btn-success btn-sm', onclick: () => {
         const msg = signFreeAgent(p.id, ask, 2);
         showToast(msg); render();
       }}, 'Sign'))
