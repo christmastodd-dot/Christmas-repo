@@ -1,0 +1,2163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Basketball Franchise Manager</title>
+<meta name="claude:search" content="Basketball franchise manager simulation game. Build a dynasty by managing rosters, drafting rookies, trading players, and competing for championships across multiple seasons. Similar to Basketball GM or NBA 2K franchise mode.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* -- design tokens: dark court-inspired palette -- */
+  --surface-0: #0c1117;
+  --surface-1: #141b24;
+  --surface-2: #1c2533;
+  --surface-3: #253043;
+  --border: #2a3548;
+  --border-bright: #3a4a60;
+  --text-0: #f0f4f8;
+  --text-1: #c0ccd8;
+  --text-2: #7a8b9e;
+  --accent: #3b82f6;
+  --accent-hover: #60a5fa;
+  --accent-dim: rgba(59,130,246,0.15);
+  --green: #22c55e;
+  --green-dim: rgba(34,197,94,0.15);
+  --red: #ef4444;
+  --red-dim: rgba(239,68,68,0.15);
+  --gold: #eab308;
+  --gold-dim: rgba(234,179,8,0.15);
+  --orange: #f97316;
+  --purple: #a855f7;
+  --teal: #14b8a6;
+  color-scheme: dark;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --surface-0: #f1f5f9;
+    --surface-1: #ffffff;
+    --surface-2: #f8fafc;
+    --surface-3: #e2e8f0;
+    --border: #cbd5e1;
+    --border-bright: #94a3b8;
+    --text-0: #0f172a;
+    --text-1: #334155;
+    --text-2: #64748b;
+    --accent: #2563eb;
+    --accent-hover: #3b82f6;
+    --accent-dim: rgba(37,99,235,0.1);
+    --green: #16a34a;
+    --green-dim: rgba(22,163,74,0.1);
+    --red: #dc2626;
+    --red-dim: rgba(220,38,38,0.1);
+    --gold: #ca8a04;
+    --gold-dim: rgba(202,138,4,0.1);
+    --orange: #ea580c;
+    --purple: #9333ea;
+    --teal: #0d9488;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --surface-0: #f1f5f9;
+  --surface-1: #ffffff;
+  --surface-2: #f8fafc;
+  --surface-3: #e2e8f0;
+  --border: #cbd5e1;
+  --border-bright: #94a3b8;
+  --text-0: #0f172a;
+  --text-1: #334155;
+  --text-2: #64748b;
+  --accent: #2563eb;
+  --accent-hover: #3b82f6;
+  --accent-dim: rgba(37,99,235,0.1);
+  --green: #16a34a;
+  --green-dim: rgba(22,163,74,0.1);
+  --red: #dc2626;
+  --red-dim: rgba(220,38,38,0.1);
+  --gold: #ca8a04;
+  --gold-dim: rgba(202,138,4,0.1);
+  --orange: #ea580c;
+  --purple: #9333ea;
+  --teal: #0d9488;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: var(--surface-0);
+  color: var(--text-0);
+  line-height: 1.5;
+  overflow: hidden;
+}
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 0.8125rem;
+  transition: background 0.15s, transform 0.1s;
+}
+button:active { transform: scale(0.97); }
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  padding: 8px 16px;
+}
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-secondary {
+  background: var(--surface-3);
+  color: var(--text-0);
+  padding: 8px 16px;
+}
+.btn-secondary:hover { background: var(--border-bright); }
+.btn-sm { padding: 4px 10px; font-size: 0.75rem; }
+.btn-danger { background: var(--red); color: #fff; padding: 8px 16px; }
+.btn-success { background: var(--green); color: #fff; padding: 8px 16px; }
+
+/* layout */
+#app { display: flex; flex-direction: column; height: 100%; }
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  height: 48px;
+  min-height: 48px;
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+}
+header h1 { font-size: 0.875rem; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+.header-info { display: flex; align-items: center; gap: 12px; font-size: 0.75rem; color: var(--text-2); }
+.header-info span { white-space: nowrap; }
+.header-info .season-badge {
+  background: var(--accent-dim);
+  color: var(--accent);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+.header-info .record-badge { font-weight: 600; color: var(--text-1); }
+
+nav {
+  display: flex;
+  gap: 2px;
+  padding: 4px 16px;
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display: none; }
+nav button {
+  background: none;
+  color: var(--text-2);
+  padding: 6px 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  border-radius: 4px;
+}
+nav button:hover { background: var(--surface-2); color: var(--text-0); }
+nav button.active { background: var(--accent-dim); color: var(--accent); }
+
+main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+main::-webkit-scrollbar { width: 6px; }
+main::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+.panel {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.panel h2 {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: var(--text-1);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.panel h3 { font-size: 0.875rem; font-weight: 700; margin-bottom: 8px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+th {
+  text-align: left;
+  padding: 6px 8px;
+  font-weight: 600;
+  color: var(--text-2);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+tr:last-child td { border-bottom: none; }
+tr.user-row { background: var(--accent-dim); }
+.text-right { text-align: right; }
+.text-center { text-align: center; }
+.text-muted { color: var(--text-2); }
+.text-accent { color: var(--accent); }
+.text-green { color: var(--green); }
+.text-red { color: var(--red); }
+.text-gold { color: var(--gold); }
+.text-orange { color: var(--orange); }
+.text-purple { color: var(--purple); }
+.clickable { cursor: pointer; }
+.clickable:hover { color: var(--accent); text-decoration: underline; }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.flex-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.flex-between { display: flex; justify-content: space-between; align-items: center; }
+.mb-8 { margin-bottom: 8px; }
+.mb-12 { margin-bottom: 12px; }
+.mb-16 { margin-bottom: 16px; }
+.gap-8 { gap: 8px; }
+.gap-16 { gap: 16px; }
+
+.stat-tile {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px;
+  text-align: center;
+}
+.stat-tile .value { font-size: 1.5rem; font-weight: 800; line-height: 1.2; }
+.stat-tile .label { font-size: 0.6875rem; color: var(--text-2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+
+.rating-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  margin-bottom: 4px;
+}
+.rating-bar .bar-label { width: 100px; color: var(--text-2); font-weight: 500; text-align: right; flex-shrink: 0; }
+.rating-bar .bar-track { flex: 1; height: 6px; background: var(--surface-3); border-radius: 3px; overflow: hidden; }
+.rating-bar .bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+.rating-bar .bar-value { width: 28px; font-weight: 700; font-family: 'JetBrains Mono', monospace; font-size: 0.6875rem; }
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+.badge-gold { background: var(--gold-dim); color: var(--gold); }
+.badge-green { background: var(--green-dim); color: var(--green); }
+.badge-blue { background: var(--accent-dim); color: var(--accent); }
+.badge-red { background: var(--red-dim); color: var(--red); }
+
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 16px;
+}
+.modal {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  max-width: 600px;
+  width: 100%;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+.modal h2 { font-size: 1rem; margin-bottom: 16px; }
+
+select, input[type="number"] {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-0);
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: 0.8125rem;
+}
+
+/* action bar at the bottom of dashboard */
+.action-bar {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  background: var(--surface-1);
+  border-top: 1px solid var(--border);
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* animations */
+@keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.animate-in { animation: slideIn 0.2s ease-out; }
+
+@keyframes popIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+.pop-in { animation: popIn 0.3s ease-out; }
+
+/* lottery animation */
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.bouncing { animation: bounce 0.5s ease-in-out infinite; }
+
+/* toast */
+.toast {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  z-index: 200;
+  animation: slideIn 0.2s ease-out;
+  pointer-events: none;
+}
+
+/* responsive */
+@media (max-width: 600px) {
+  .grid-2 { grid-template-columns: 1fr; }
+  .grid-3 { grid-template-columns: 1fr 1fr; }
+  .hide-mobile { display: none; }
+  main { padding: 8px; }
+  .panel { padding: 12px; }
+}
+
+/* Scrollable table wrapper */
+.table-wrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+"use strict";
+
+// ═══════════════════════════════════════════════════════════════════
+// SEEDED RNG (Mulberry32)
+// ═══════════════════════════════════════════════════════════════════
+class RNG {
+  constructor(seed) { this.state = seed | 0; }
+  next() {
+    let t = this.state += 0x6D2B79F5;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  randInt(lo, hi) { return lo + Math.floor(this.next() * (hi - lo + 1)); }
+  choice(arr) { return arr[Math.floor(this.next() * arr.length)]; }
+  choices(arr, weights) {
+    const total = weights.reduce((a, b) => a + b, 0);
+    let r = this.next() * total;
+    for (let i = 0; i < arr.length; i++) { r -= weights[i]; if (r <= 0) return arr[i]; }
+    return arr[arr.length - 1];
+  }
+  shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) { const j = this.randInt(0, i); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════════════════
+const POSITIONS = ["PG", "SG", "SF", "PF", "C"];
+const ATTRIBUTES = ["inside_scoring","outside_scoring","interior_defense","perimeter_defense","rebounding","passing","athleticism","basketball_iq"];
+const ATTR_LABELS = {inside_scoring:"Inside Scoring",outside_scoring:"Outside Scoring",interior_defense:"Interior Defense",perimeter_defense:"Perimeter Defense",rebounding:"Rebounding",passing:"Passing",athleticism:"Athleticism",basketball_iq:"Basketball IQ"};
+const POS_WEIGHTS = {
+  PG:{inside_scoring:.06,outside_scoring:.12,interior_defense:.02,perimeter_defense:.08,rebounding:.05,passing:.27,athleticism:.18,basketball_iq:.22},
+  SG:{inside_scoring:.08,outside_scoring:.19,interior_defense:.03,perimeter_defense:.09,rebounding:.05,passing:.15,athleticism:.22,basketball_iq:.19},
+  SF:{inside_scoring:.10,outside_scoring:.10,interior_defense:.07,perimeter_defense:.10,rebounding:.12,passing:.13,athleticism:.20,basketball_iq:.18},
+  PF:{inside_scoring:.10,outside_scoring:.03,interior_defense:.13,perimeter_defense:.07,rebounding:.22,passing:.08,athleticism:.18,basketball_iq:.19},
+  C:{inside_scoring:.07,outside_scoring:.01,interior_defense:.17,perimeter_defense:.05,rebounding:.27,passing:.05,athleticism:.15,basketball_iq:.23},
+};
+const TIERS = {star:[72,95],starter:[58,80],rotation:[45,68],bench:[35,58],scrub:[25,48]};
+const TEAM_DIST = ["star","star","starter","starter","starter","rotation","rotation","rotation","rotation","bench","bench","bench","scrub","scrub","scrub"];
+const HEIGHT_RANGE = {PG:[71,77],SG:[74,79],SF:[77,82],PF:[79,84],C:[82,88]};
+const WEIGHT_RANGE = {PG:[175,205],SG:[190,220],SF:[210,240],PF:[225,255],C:[240,280]};
+const SALARY_CAP = 125_000_000;
+const LUXURY_TAX = 155_000_000;
+const MIN_SALARY = 1_100_000;
+const MAX_SALARY = 45_000_000;
+const MLE = 10_500_000;
+const ROOKIE_SALARIES = [[1,12e6],[2,10.5e6],[3,9.5e6],[4,8.5e6],[5,7.5e6],[10,5e6],[15,3.5e6],[20,2.5e6],[25,2e6],[30,1.8e6],[35,1.5e6],[40,1.3e6],[45,1.2e6],[50,1.1e6],[55,1.1e6],[60,1.1e6]];
+const LOTTERY_ODDS = [140,140,140,125,105,90,75,60,45,30,20,15,10,5];
+
+const FIRST_NAMES = ["James","John","Robert","Michael","David","William","Richard","Joseph","Thomas","Christopher","Charles","Daniel","Matthew","Anthony","Marcus","Donald","Steven","Andrew","Joshua","Kenneth","Kevin","Brian","George","Timothy","Ronald","Jason","Jeffrey","Ryan","Jacob","Gary","Nicholas","Eric","Jonathan","Stephen","Larry","Justin","Scott","Brandon","Benjamin","Samuel","Patrick","Alexander","Frank","Raymond","Gregory","Jack","Dennis","Jerry","Tyler","Aaron","Jose","Nathan","Henry","Douglas","Peter","Adam","Zachary","Kyle","Noah","Ethan","Jeremy","Walter","Christian","Keith","Roger","Austin","Terry","Sean","Gerald","Carl","Harold","Dylan","Jordan","Jesse","Bryan","Lawrence","Arthur","Gabriel","Bruce","DeAndre","DeMarcus","Jamal","Terrence","Darius","Malik","Tyrone","Andre","Lamar","Cedric","Darnell","Marquis","Rashad","Dwayne","Jalen","Trevon","Kentrell","Davion","Shaquille","Anfernee","Jaylen","Donovan","Cam","Zion","Ja","LaMelo","Dejounte","Immanuel","Jrue","Bam","Luka","Nikola","Giannis","Shai","Rudy","Evan","Domantas","Jonas","Bogdan","Kristaps","Rui","Yuta","Alperen","Deni","Omer","Patty","Luis","Juan","Carlos","Diego","Rafael","Paolo","Mateo","Theo","Viktor","Aleksandar","Dragan","Nemanja","Stefan","Bojan","Ivica","Clint","Derrick","Devin","Trae","Scottie","Cade","Tyrese","Desmond","Miles","Keldon","Herb","Ayo","Bones","Keegan","Walker","Jaden","Franz","Jabari","Bennedict","Coby","Wendell","Onyeka","Precious","Isaiah","Jeremiah","Tre","Quentin","Collin","Dillon","Garrison","Monte","Reggie","Terance","Cameron","Xavier","Damian","Bradley","Lonnie","Hamidou","Nassir","Talen","Ziaire","Josh"];
+const LAST_NAMES = ["Smith","Johnson","Williams","Brown","Jones","Garcia","Miller","Davis","Rodriguez","Martinez","Anderson","Taylor","Thomas","Moore","Jackson","Martin","Lee","Thompson","White","Harris","Clark","Lewis","Robinson","Walker","Young","Allen","King","Wright","Hill","Scott","Green","Adams","Baker","Nelson","Carter","Mitchell","Roberts","Turner","Phillips","Campbell","Parker","Evans","Edwards","Collins","Stewart","Morris","Reed","Cook","Morgan","Bell","Murphy","Bailey","Rivera","Cooper","Richardson","Cox","Howard","Ward","Torres","Peterson","Gray","Ramirez","James","Watson","Brooks","Kelly","Sanders","Price","Bennett","Wood","Barnes","Ross","Henderson","Coleman","Jenkins","Perry","Powell","Long","Patterson","Hughes","Flores","Washington","Butler","Simmons","Foster","Gonzales","Bryant","Alexander","Russell","Griffin","Diaz","Hayes","Rivers","Bridges","Holiday","Ball","Fox","Love","Wall","Harden","Booker","Porter","Gordon","Graham","Craig","Grant","Hunter","Payne","Poole","Stokes","Tucker","Warren","Wiggins","Winston","Watkins","Blackwell","Cunningham","Drummond","Ewing","Finley","Garnett","Hardaway","Iverson","Jefferson","Kidd","Lawson","Malone","Nash","Odom","Parish","Richmond","Stockton","Thorpe","Unseld","Webber","Jokic","Antetokounmpo","Doncic","Sabonis","Valanciunas","Bogdanovic","Porzingis","Hachimura","Sengun","Avdija","Hernandez","Lopez","Fernandez","Santos","Costa","Silva","Pereira","Popovic","Markovic","Teodosic","Micic","Petrov","Nurkic","Capela","Beal","Ingram","Siakam","Adebayo","Ayton","Murray","Edwards","Mobley","Suggs","Giddey","Sharpe","Mathurin","Daniels","Whitmore","Hendricks","Branham","Beauchamp","Kessler"];
+
+const TEAMS_DATA = [
+  {city:"New York",name:"Knights",abbr:"NYK",conf:"Eastern",div:"Atlantic"},
+  {city:"Boston",name:"Shamrocks",abbr:"BOS",conf:"Eastern",div:"Atlantic"},
+  {city:"Philadelphia",name:"Founders",abbr:"PHI",conf:"Eastern",div:"Atlantic"},
+  {city:"Toronto",name:"Huskies",abbr:"TOR",conf:"Eastern",div:"Atlantic"},
+  {city:"Brooklyn",name:"Bridges",abbr:"BKN",conf:"Eastern",div:"Atlantic"},
+  {city:"Chicago",name:"Wind",abbr:"CHI",conf:"Eastern",div:"Central"},
+  {city:"Cleveland",name:"Ironmen",abbr:"CLE",conf:"Eastern",div:"Central"},
+  {city:"Detroit",name:"Engines",abbr:"DET",conf:"Eastern",div:"Central"},
+  {city:"Indianapolis",name:"Racers",abbr:"IND",conf:"Eastern",div:"Central"},
+  {city:"Milwaukee",name:"Bison",abbr:"MIL",conf:"Eastern",div:"Central"},
+  {city:"Miami",name:"Tide",abbr:"MIA",conf:"Eastern",div:"Southeast"},
+  {city:"Atlanta",name:"Phoenixes",abbr:"ATL",conf:"Eastern",div:"Southeast"},
+  {city:"Charlotte",name:"Stingers",abbr:"CHA",conf:"Eastern",div:"Southeast"},
+  {city:"Orlando",name:"Cosmos",abbr:"ORL",conf:"Eastern",div:"Southeast"},
+  {city:"Washington",name:"Monuments",abbr:"WAS",conf:"Eastern",div:"Southeast"},
+  {city:"Denver",name:"Summit",abbr:"DEN",conf:"Western",div:"Northwest"},
+  {city:"Minnesota",name:"Blizzard",abbr:"MIN",conf:"Western",div:"Northwest"},
+  {city:"Oklahoma City",name:"Cyclones",abbr:"OKC",conf:"Western",div:"Northwest"},
+  {city:"Portland",name:"Timber",abbr:"POR",conf:"Western",div:"Northwest"},
+  {city:"Utah",name:"Peaks",abbr:"UTA",conf:"Western",div:"Northwest"},
+  {city:"Los Angeles",name:"Stars",abbr:"LAS",conf:"Western",div:"Pacific"},
+  {city:"Los Angeles",name:"Waves",abbr:"LAW",conf:"Western",div:"Pacific"},
+  {city:"Golden State",name:"Fog",abbr:"GSW",conf:"Western",div:"Pacific"},
+  {city:"Phoenix",name:"Scorchers",abbr:"PHX",conf:"Western",div:"Pacific"},
+  {city:"Sacramento",name:"Miners",abbr:"SAC",conf:"Western",div:"Pacific"},
+  {city:"Dallas",name:"Outlaws",abbr:"DAL",conf:"Western",div:"Southwest"},
+  {city:"Houston",name:"Apollos",abbr:"HOU",conf:"Western",div:"Southwest"},
+  {city:"Memphis",name:"Blues",abbr:"MEM",conf:"Western",div:"Southwest"},
+  {city:"New Orleans",name:"Gators",abbr:"NOP",conf:"Western",div:"Southwest"},
+  {city:"San Antonio",name:"Coyotes",abbr:"SAS",conf:"Western",div:"Southwest"},
+];
+
+// ═══════════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════════
+const $ = (sel, root=document) => root.querySelector(sel);
+const $$ = (sel, root=document) => [...root.querySelectorAll(sel)];
+const h = (tag, attrs={}, ...children) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'className') el.className = v;
+    else if (k === 'onclick' || k === 'onchange' || k === 'oninput') el[k] = v;
+    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'innerHTML') el.innerHTML = v;
+    else el.setAttribute(k, v);
+  }
+  for (const c of children) {
+    if (typeof c === 'string' || typeof c === 'number') el.appendChild(document.createTextNode(String(c)));
+    else if (c) el.appendChild(c);
+  }
+  return el;
+};
+function fmtSalary(s) { return s >= 1e6 ? `$${(s/1e6).toFixed(1)}M` : `$${(s/1e3).toFixed(0)}K`; }
+function fmtHeight(inches) { return `${Math.floor(inches/12)}'${inches%12}"`; }
+function calcOvr(ratings, pos) {
+  const w = POS_WEIGHTS[pos];
+  return Math.round(ATTRIBUTES.reduce((s, a) => s + ratings[a] * w[a], 0));
+}
+function getRookieSalary(pick) {
+  for (const [bracket, sal] of ROOKIE_SALARIES) { if (pick <= bracket) return sal; }
+  return MIN_SALARY;
+}
+function ratingColor(val) {
+  if (val >= 80) return 'var(--green)';
+  if (val >= 65) return 'var(--accent)';
+  if (val >= 50) return 'var(--gold)';
+  if (val >= 35) return 'var(--orange)';
+  return 'var(--red)';
+}
+function showToast(msg) {
+  const t = h('div', {className:'toast'}, msg);
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+let _nextId = 1;
+
+// ═══════════════════════════════════════════════════════════════════
+// PLAYER GENERATION
+// ═══════════════════════════════════════════════════════════════════
+function genPlayer(rng, {age, pos, tier}={}) {
+  pos = pos || rng.choice(POSITIONS);
+  tier = tier || "rotation";
+  if (!age) {
+    const ages = []; const wts = [3,4,5,6,7,8,8,8,7,6,5,4,3,2,2,1,1,1,1,1];
+    for (let i = 0; i < 20; i++) ages.push(19 + i);
+    age = rng.choices(ages, wts);
+  }
+  const [lo, hi] = TIERS[tier];
+  const ratings = {};
+  for (const attr of ATTRIBUTES) {
+    let base = rng.randInt(lo, hi);
+    const weight = POS_WEIGHTS[pos][attr];
+    if (weight >= 0.22) base = Math.min(99, base + rng.randInt(3, 8));
+    else if (weight >= 0.18) base = Math.min(99, base + rng.randInt(0, 4));
+    ratings[attr] = Math.max(1, Math.min(99, base));
+  }
+  const ovr = calcOvr(ratings, pos);
+  let potential;
+  if (age <= 22) potential = Math.min(99, ovr + rng.randInt(8, 25));
+  else if (age <= 26) potential = Math.min(99, ovr + rng.randInt(2, 12));
+  else if (age <= 30) potential = Math.min(99, ovr + rng.randInt(0, 5));
+  else potential = ovr;
+
+  let salary;
+  if (ovr >= 85) salary = 35e6 + (ovr - 85) * 700000;
+  else if (ovr >= 75) salary = 18e6 + (ovr - 75) * 1700000;
+  else if (ovr >= 65) salary = 8e6 + (ovr - 65) * 1e6;
+  else if (ovr >= 55) salary = 3e6 + (ovr - 55) * 500000;
+  else salary = MIN_SALARY + Math.max(0, (ovr - 40)) * 100000;
+  salary = Math.max(MIN_SALARY, Math.min(MAX_SALARY, salary + rng.randInt(-500000, 500000)));
+
+  const [hLo, hHi] = HEIGHT_RANGE[pos];
+  const [wLo, wHi] = WEIGHT_RANGE[pos];
+
+  return {
+    id: _nextId++, firstName: rng.choice(FIRST_NAMES), lastName: rng.choice(LAST_NAMES),
+    age, pos, height: rng.randInt(hLo, hHi), weight: rng.randInt(wLo, wHi),
+    ratings, potential, contract: { salary, years: rng.randInt(1, 4) },
+    stats: newStats(), career: {}, awards: [], draftYear: 0, draftPick: 0, yearsPro: Math.max(0, age - 19)
+  };
+}
+
+function genRookie(rng, tier="rotation") {
+  const age = rng.choices([19,20,21,22], [30,35,25,10]);
+  const p = genPlayer(rng, {age, tier});
+  p.potential = Math.min(99, calcOvr(p.ratings, p.pos) + rng.randInt(10, 30));
+  p.yearsPro = 0;
+  return p;
+}
+
+function newStats() {
+  return {gp:0,min:0,pts:0,reb:0,ast:0,stl:0,blk:0,tov:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0};
+}
+
+function playerName(p) { return `${p.firstName} ${p.lastName}`; }
+function playerOvr(p) { return calcOvr(p.ratings, p.pos); }
+
+// ═══════════════════════════════════════════════════════════════════
+// TENDENCY CACHE
+// ═══════════════════════════════════════════════════════════════════
+const _tendencyCache = {};
+function tendency(pid, cat, lo, hi) {
+  const key = `${pid}_${cat}`;
+  if (_tendencyCache[key] !== undefined) return _tendencyCache[key];
+  const r = new RNG(pid * 7919 + hashStr(cat));
+  const span = hi - lo;
+  const roll = r.next();
+  let val;
+  if (roll < 0.10) val = lo + span * (0.70 + r.next() * 0.30);
+  else if (roll < 0.25) val = lo + span * (0.35 + r.next() * 0.30);
+  else val = lo + span * (r.next() * 0.35 + r.next() * 0.35) / 2;
+  _tendencyCache[key] = val;
+  return val;
+}
+function hashStr(s) { let h = 0; for (let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0; return Math.abs(h); }
+
+// ═══════════════════════════════════════════════════════════════════
+// GAME SIMULATION
+// ═══════════════════════════════════════════════════════════════════
+function simGame(rng, homeTeam, awayTeam, playoff=false) {
+  const homePlayers = {}; homeTeam.roster.forEach(p => homePlayers[p.id] = p);
+  const awayPlayers = {}; awayTeam.roster.forEach(p => awayPlayers[p.id] = p);
+  const homeMins = allocMinutes(homeTeam);
+  const awayMins = allocMinutes(awayTeam);
+
+  const homeStats = {}; for (const [pid, mins] of Object.entries(homeMins)) if (mins > 0) homeStats[pid] = {...newStats(), min: mins};
+  const awayStats = {}; for (const [pid, mins] of Object.entries(awayMins)) if (mins > 0) awayStats[pid] = {...newStats(), min: mins};
+
+  const [hIntD, hPerD] = teamDefense(homeTeam, homeMins);
+  const [aIntD, aPerD] = teamDefense(awayTeam, awayMins);
+
+  simPossessions(rng, 110, homeTeam, homePlayers, homeStats, homeMins, aIntD, aPerD, true, playoff);
+  simPossessions(rng, 110, awayTeam, awayPlayers, awayStats, awayMins, hIntD, hPerD, false, playoff);
+
+  distributeRebounds(rng, homeStats, awayStats, homePlayers, awayPlayers, homeMins, awayMins);
+  distributeDefense(rng, homeStats, awayStats, homePlayers, awayPlayers, homeMins, awayMins);
+
+  let hScore = Object.values(homeStats).reduce((s, st) => s + st.pts, 0);
+  let aScore = Object.values(awayStats).reduce((s, st) => s + st.pts, 0);
+  let ot = 0;
+
+  while (hScore === aScore) {
+    ot++;
+    simPossessions(rng, 20, homeTeam, homePlayers, homeStats, homeMins, aIntD, aPerD, true, playoff);
+    simPossessions(rng, 20, awayTeam, awayPlayers, awayStats, awayMins, hIntD, hPerD, false, playoff);
+    hScore = Object.values(homeStats).reduce((s, st) => s + st.pts, 0);
+    aScore = Object.values(awayStats).reduce((s, st) => s + st.pts, 0);
+  }
+
+  return { homeId: homeTeam.id, awayId: awayTeam.id, homeScore: hScore, awayScore: aScore, ot, homeStats, awayStats };
+}
+
+function allocMinutes(team) {
+  const starters = getStarters(team);
+  const bench = getBench(team, starters);
+  const mins = {};
+  const starterTotal = Math.min(5 * 35, 240 * 0.65);
+  const benchTotal = 240 - starterTotal;
+  if (starters.length) {
+    const ovrs = starters.map(p => Math.pow(Math.max(playerOvr(p), 40), 1.5));
+    const tot = ovrs.reduce((a, b) => a + b, 0);
+    starters.forEach((p, i) => { mins[p.id] = Math.max(22, Math.min(34, starterTotal * ovrs[i] / tot)); });
+  }
+  const activeBench = bench.slice(0, 8);
+  if (activeBench.length) {
+    const ovrs = activeBench.map(p => Math.pow(Math.max(playerOvr(p), 30), 1.5));
+    const tot = ovrs.reduce((a, b) => a + b, 0);
+    activeBench.forEach((p, i) => { mins[p.id] = Math.max(4, Math.min(24, benchTotal * ovrs[i] / tot)); });
+  }
+  bench.slice(8).forEach(p => { mins[p.id] = 0; });
+  const cur = Object.values(mins).reduce((a, b) => a + b, 0);
+  if (cur > 0) { const f = 240 / cur; for (const pid in mins) mins[pid] = Math.round(mins[pid] * f * 10) / 10; }
+  return mins;
+}
+
+function getStarters(team) {
+  const starters = []; const used = new Set();
+  for (const pos of POSITIONS) {
+    let best = null;
+    for (const p of team.roster) {
+      if (used.has(p.id)) continue;
+      if (p.pos === pos && (!best || playerOvr(p) > playerOvr(best))) best = p;
+    }
+    if (best) { starters.push(best); used.add(best.id); }
+  }
+  const remaining = team.roster.filter(p => !used.has(p.id)).sort((a, b) => playerOvr(b) - playerOvr(a));
+  while (starters.length < 5 && remaining.length) { const p = remaining.shift(); starters.push(p); used.add(p.id); }
+  return starters;
+}
+
+function getBench(team, starters) {
+  const starterIds = new Set(starters.map(p => p.id));
+  return team.roster.filter(p => !starterIds.has(p.id)).sort((a, b) => playerOvr(b) - playerOvr(a));
+}
+
+function teamDefense(team, mins) {
+  let totInt = 0, totPer = 0, totMin = 0;
+  for (const p of team.roster) {
+    const m = mins[p.id] || 0;
+    if (m > 0) { totInt += p.ratings.interior_defense * m; totPer += p.ratings.perimeter_defense * m; totMin += m; }
+  }
+  if (!totMin) return [50, 50];
+  return [totInt / totMin, totPer / totMin];
+}
+
+function simPossessions(rng, num, offTeam, offPlayers, offStats, offMins, defInt, defPer, isHome, playoff) {
+  const activeIds = Object.keys(offMins).filter(pid => offMins[pid] > 0).map(Number);
+  if (!activeIds.length) return;
+  const minWeights = activeIds.map(pid => offMins[pid]);
+
+  const usageWeights = activeIds.map(pid => {
+    const p = offPlayers[pid];
+    const raw = p.ratings.passing * 0.55 + p.ratings.basketball_iq * 0.25 + p.ratings.outside_scoring * 0.10 + p.ratings.inside_scoring * 0.10;
+    const t = tendency(pid, "playmaking", 0.4, 1.4);
+    return offMins[pid] * Math.pow(raw, 1.5) * t;
+  });
+
+  const isoWeights = []; const catchWeights = [];
+  activeIds.forEach(pid => {
+    const p = offPlayers[pid];
+    const sa = p.ratings.outside_scoring * 0.35 + p.ratings.inside_scoring * 0.25 + p.ratings.athleticism * 0.30 + p.ratings.basketball_iq * 0.10;
+    const t = tendency(pid, "scoring", 0.2, 2.5);
+    isoWeights.push(offMins[pid] * Math.pow(sa, 1.8) * t);
+    catchWeights.push(offMins[pid] * sa * Math.pow(t, 0.5));
+  });
+
+  const homeBonus = isHome ? 0.025 : 0;
+  const pv = playoff ? 1.05 : 1.0;
+
+  for (let i = 0; i < num; i++) {
+    const handlerIdx = weightedChoice(rng, activeIds.length, usageWeights);
+    const handlerId = activeIds[handlerIdx];
+    const handler = offPlayers[handlerId];
+    const hs = offStats[handlerId];
+
+    const biq = handler.ratings.basketball_iq / 100;
+    const toRate = 0.11 * (1.3 - biq * 0.6) * (defPer / 52);
+    if (rng.next() < toRate) { hs.tov++; continue; }
+
+    const roll = rng.next();
+    const insideScoring = handler.ratings.inside_scoring / 100;
+    const outsideScoring = handler.ratings.outside_scoring / 100;
+    const athleticism = handler.ratings.athleticism / 100;
+
+    const assistChance = 0.42 + 0.18 * (handler.ratings.passing / 100);
+    let isAssisted = rng.next() < assistChance;
+    let scorerId, scorer, ss, sInside, sOutside, sAth;
+
+    if (isAssisted && activeIds.length > 1) {
+      const otherIds = activeIds.filter(pid => pid !== handlerId);
+      const otherWts = otherIds.map(pid => catchWeights[activeIds.indexOf(pid)]);
+      const si = weightedChoice(rng, otherIds.length, otherWts);
+      scorerId = otherIds[si];
+      scorer = offPlayers[scorerId]; ss = offStats[scorerId];
+      sInside = scorer.ratings.inside_scoring / 100; sOutside = scorer.ratings.outside_scoring / 100; sAth = scorer.ratings.athleticism / 100;
+    } else {
+      isAssisted = false;
+      scorerId = handlerId; scorer = handler; ss = hs;
+      sInside = insideScoring; sOutside = outsideScoring; sAth = athleticism;
+    }
+
+    if (roll < 0.10) { // FT trip
+      let ftPct = Math.max(0.40, Math.min(0.93, 0.78 + (sOutside - 0.5) * 0.20 + homeBonus * 0.5));
+      const numFTs = rng.next() < 0.75 ? 2 : 3;
+      let made = 0;
+      for (let j = 0; j < numFTs; j++) { ss.fta++; if (rng.next() < ftPct) { ss.ftm++; made++; } }
+      ss.pts += made;
+      if (isAssisted && made > 0) hs.ast++;
+    } else if (roll < 0.42) { // 3PT
+      let shotPct = Math.max(0.18, Math.min(0.48, (0.35 + (sOutside - 0.5) * 0.32 + (defPer - 55) * -0.005 + homeBonus) * pv));
+      ss.fga++; ss.tpa++;
+      if (rng.next() < shotPct) { ss.fgm++; ss.tpm++; ss.pts += 3; if (isAssisted) hs.ast++; }
+    } else { // 2PT
+      let shotPct = Math.max(0.28, Math.min(0.68, (0.50 + (sInside - 0.5) * 0.30 + (sAth - 0.5) * 0.18 + (defInt - 55) * -0.005 + homeBonus) * pv));
+      ss.fga++;
+      if (rng.next() < shotPct) { ss.fgm++; ss.pts += 2; if (isAssisted) hs.ast++; }
+    }
+  }
+}
+
+function weightedChoice(rng, n, weights) {
+  const total = weights.reduce((a, b) => a + b, 0);
+  let r = rng.next() * total;
+  for (let i = 0; i < n; i++) { r -= weights[i]; if (r <= 0) return i; }
+  return n - 1;
+}
+
+function distributeRebounds(rng, hStats, aStats, hPlayers, aPlayers, hMins, aMins) {
+  const hMisses = Object.values(hStats).reduce((s, st) => s + st.fga - st.fgm, 0);
+  const aMisses = Object.values(aStats).reduce((s, st) => s + st.fga - st.fgm, 0);
+  awardRebounds(rng, hMisses, aStats, aPlayers, aMins, hStats, hPlayers, hMins);
+  awardRebounds(rng, aMisses, hStats, hPlayers, hMins, aStats, aPlayers, aMins);
+}
+
+function awardRebounds(rng, misses, defStats, defPlayers, defMins, offStats, offPlayers, offMins) {
+  if (!misses) return;
+  const tracked = Math.floor(misses * 0.92);
+  let defReb = 0, offReb = 0;
+  for (let i = 0; i < tracked; i++) rng.next() < 0.25 ? offReb++ : defReb++;
+
+  const defIds = Object.keys(defStats).filter(pid => (defMins[pid] || 0) > 0).map(Number);
+  if (defIds.length && defReb > 0) {
+    const weights = defIds.map(pid => {
+      const p = defPlayers[pid];
+      const raw = p.ratings.rebounding * 0.6 + p.ratings.athleticism * 0.4;
+      const posBonus = (p.pos === "C" || p.pos === "PF") ? 1.10 : (p.pos === "SF" ? 0.90 : 0.70);
+      return Math.max(1, raw * (defMins[pid] || 0) * posBonus * tendency(pid, "rebounding", 0.6, 1.4));
+    });
+    for (let i = 0; i < defReb; i++) { const idx = weightedChoice(rng, defIds.length, weights); defStats[defIds[idx]].reb++; }
+  }
+
+  const offIds = Object.keys(offStats).filter(pid => (offMins[pid] || 0) > 0).map(Number);
+  if (offIds.length && offReb > 0) {
+    const weights = offIds.map(pid => {
+      const p = offPlayers[pid];
+      const raw = p.ratings.rebounding * 0.6 + p.ratings.athleticism * 0.4;
+      const posBonus = (p.pos === "C" || p.pos === "PF") ? 1.10 : (p.pos === "SF" ? 0.90 : 0.65);
+      return Math.max(1, raw * (offMins[pid] || 0) * posBonus * tendency(pid, "rebounding", 0.6, 1.4));
+    });
+    for (let i = 0; i < offReb; i++) { const idx = weightedChoice(rng, offIds.length, weights); offStats[offIds[idx]].reb++; }
+  }
+}
+
+function distributeDefense(rng, hStats, aStats, hPlayers, aPlayers, hMins, aMins) {
+  awardStealsBlocks(rng, hStats, hPlayers, hMins, Object.values(aStats).reduce((s,st)=>s+st.tov,0), Object.values(aStats).reduce((s,st)=>s+st.fga-st.fgm,0));
+  awardStealsBlocks(rng, aStats, aPlayers, aMins, Object.values(hStats).reduce((s,st)=>s+st.tov,0), Object.values(hStats).reduce((s,st)=>s+st.fga-st.fgm,0));
+}
+
+function awardStealsBlocks(rng, defStats, defPlayers, defMins, oppTO, oppMisses) {
+  const defIds = Object.keys(defStats).filter(pid => (defMins[pid] || 0) > 0).map(Number);
+  if (!defIds.length) return;
+
+  const stealWeights = defIds.map(pid => {
+    const p = defPlayers[pid];
+    const raw = p.ratings.perimeter_defense * 0.55 + p.ratings.athleticism * 0.25 + p.ratings.basketball_iq * 0.20;
+    const posBonus = (p.pos === "PG" || p.pos === "SG") ? 1.5 : (p.pos === "SF" ? 1.0 : 0.7);
+    const t = tendency(pid, "steals", 0.1, 5.0);
+    return Math.max(1, Math.pow(raw, 2) * (defMins[pid] || 0) * posBonus * t * t);
+  });
+  const numSteals = Math.floor(oppTO * 0.22);
+  for (let i = 0; i < numSteals; i++) { const idx = weightedChoice(rng, defIds.length, stealWeights); defStats[defIds[idx]].stl++; }
+
+  const twoPtMisses = Math.floor(oppMisses * 0.6);
+  const blockWeights = defIds.map(pid => {
+    const p = defPlayers[pid];
+    const posMult = p.pos === "C" ? 3.0 : (p.pos === "PF" ? 0.6 : (p.pos === "SF" ? 0.04 : 0.005));
+    const raw = (p.ratings.interior_defense * 0.6 + p.ratings.athleticism * 0.4) / 100;
+    return Math.max(0.01, Math.pow(raw, 1.5) * (defMins[pid] || 0) * posMult);
+  });
+  let baseBlocks = 0;
+  for (let i = 0; i < twoPtMisses; i++) if (rng.next() < 0.025) baseBlocks++;
+  for (let i = 0; i < baseBlocks; i++) { const idx = weightedChoice(rng, defIds.length, blockWeights); defStats[defIds[idx]].blk++; }
+
+  defIds.forEach(pid => {
+    const p = defPlayers[pid];
+    const posMult = p.pos === "C" ? 1.0 : (p.pos === "PF" ? 0.15 : 0.0);
+    if (posMult === 0) return;
+    const raw = (p.ratings.interior_defense * 0.6 + p.ratings.athleticism * 0.4) / 100;
+    const t = tendency(pid, "blocks", 0.01, 10.0);
+    const minsFrac = (defMins[pid] || 0) / 240;
+    const blockRate = Math.min(0.15, 0.025 * raw * posMult * t * minsFrac * 5);
+    for (let i = 0; i < twoPtMisses; i++) if (rng.next() < blockRate) defStats[pid].blk++;
+  });
+}
+
+function accumulateStats(player, gameStats) {
+  const s = player.stats;
+  s.gp++; s.min += gameStats.min; s.pts += gameStats.pts; s.reb += gameStats.reb;
+  s.ast += gameStats.ast; s.stl += gameStats.stl; s.blk += gameStats.blk; s.tov += gameStats.tov;
+  s.fgm += gameStats.fgm; s.fga += gameStats.fga; s.tpm += gameStats.tpm; s.tpa += gameStats.tpa;
+  s.ftm += gameStats.ftm; s.fta += gameStats.fta;
+}
+
+function ppg(p) { return p.stats.gp ? p.stats.pts / p.stats.gp : 0; }
+function rpg(p) { return p.stats.gp ? p.stats.reb / p.stats.gp : 0; }
+function apg(p) { return p.stats.gp ? p.stats.ast / p.stats.gp : 0; }
+function spg(p) { return p.stats.gp ? p.stats.stl / p.stats.gp : 0; }
+function bpg(p) { return p.stats.gp ? p.stats.blk / p.stats.gp : 0; }
+function mpg(p) { return p.stats.gp ? p.stats.min / p.stats.gp : 0; }
+function topg(p) { return p.stats.gp ? p.stats.tov / p.stats.gp : 0; }
+function fgPct(p) { return p.stats.fga ? (p.stats.fgm / p.stats.fga * 100) : 0; }
+function tpPct(p) { return p.stats.tpa ? (p.stats.tpm / p.stats.tpa * 100) : 0; }
+function ftPct(p) { return p.stats.fta ? (p.stats.ftm / p.stats.fta * 100) : 0; }
+
+// ═══════════════════════════════════════════════════════════════════
+// GAME STATE
+// ═══════════════════════════════════════════════════════════════════
+let G = null; // the game state
+
+function newGame(seed) {
+  const rng = new RNG(seed);
+  _nextId = 1;
+  const teams = TEAMS_DATA.map((td, i) => ({
+    id: i + 1, city: td.city, name: td.name, abbr: td.abbr, conf: td.conf, div: td.div,
+    roster: [], wins: 0, losses: 0
+  }));
+
+  teams.forEach(team => {
+    let tiers = [...TEAM_DIST];
+    const swaps = rng.randInt(3, 7);
+    const tierList = ["star","starter","rotation","bench","scrub"];
+    for (let s = 0; s < swaps; s++) {
+      const idx = rng.randInt(0, tiers.length - 1);
+      const cur = tierList.indexOf(tiers[idx]);
+      const shift = rng.next() < 0.3 ? rng.choice([-2,-1,-1,1,1,2]) : rng.choice([-1,1]);
+      tiers[idx] = tierList[Math.max(0, Math.min(4, cur + shift))];
+    }
+    tiers = rng.shuffle(tiers);
+    for (let i = 0; i < 15; i++) {
+      const pos = i < 5 ? POSITIONS[i] : rng.choices(POSITIONS, [22,22,22,17,17]);
+      const p = genPlayer(rng, {pos, tier: tiers[i]});
+      team.roster.push(p);
+    }
+    team.roster.sort((a,b) => POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos) || playerOvr(b) - playerOvr(a));
+  });
+
+  const freeAgents = [];
+  for (let i = 0; i < 40; i++) {
+    const tier = rng.choice(["rotation","bench","bench","scrub","scrub"]);
+    freeAgents.push(genPlayer(rng, {tier}));
+  }
+
+  return {
+    teams, freeAgents, season: 2026, userTeamId: null,
+    phase: "preseason", // preseason, regular_season, playoffs, draft, free_agency
+    history: [], schedule: [], scheduleIdx: 0, playoffBracket: null,
+    draftClass: null, draftOrder: null, draftPick: 0, lotteryResults: null,
+    seasonAwards: null, rngState: seed, messages: []
+  };
+}
+
+function getTeam(id) { return G.teams.find(t => t.id === id); }
+function userTeam() { return getTeam(G.userTeamId); }
+function teamPayroll(team) { return team.roster.reduce((s, p) => s + p.contract.salary, 0); }
+function teamCapSpace(team) { return Math.max(0, SALARY_CAP - teamPayroll(team)); }
+function teamOvr(team) {
+  if (!team.roster.length) return 0;
+  const sorted = [...team.roster].sort((a, b) => playerOvr(b) - playerOvr(a));
+  let total = 0, tw = 0;
+  sorted.forEach((p, i) => { const w = i < 5 ? 2 : i < 8 ? 1 : 0.5; total += playerOvr(p) * w; tw += w; });
+  return Math.round(total / tw);
+}
+
+function standings(conf) {
+  return G.teams.filter(t => t.conf === conf).sort((a, b) => {
+    const aWp = (a.wins + a.losses) > 0 ? a.wins / (a.wins + a.losses) : 0;
+    const bWp = (b.wins + b.losses) > 0 ? b.wins / (b.wins + b.losses) : 0;
+    return bWp - aWp || b.wins - a.wins;
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SCHEDULE GENERATION
+// ═══════════════════════════════════════════════════════════════════
+function generateSchedule(rng) {
+  const games = [];
+  const processed = new Set();
+  function addSeries(t1, t2, num) {
+    const key = Math.min(t1, t2) + "_" + Math.max(t1, t2);
+    if (processed.has(key)) return;
+    processed.add(key);
+    const homeFirst = rng.next() < 0.5 ? t1 : t2;
+    const awayFirst = homeFirst === t1 ? t2 : t1;
+    for (let i = 0; i < num; i++) games.push(i % 2 === 0 ? [homeFirst, awayFirst] : [awayFirst, homeFirst]);
+  }
+
+  // Division games (4 each)
+  G.teams.forEach(team => {
+    G.teams.filter(t => t.div === team.div && t.id !== team.id).forEach(opp => addSeries(team.id, opp.id, 4));
+  });
+
+  // Inter-conference (2 each)
+  const east = G.teams.filter(t => t.conf === "Eastern");
+  const west = G.teams.filter(t => t.conf === "Western");
+  east.forEach(e => west.forEach(w => addSeries(e.id, w.id, 2)));
+
+  // Conference non-division (3-4 each, targeting 36 per team)
+  ["Eastern", "Western"].forEach(conf => {
+    const confTeams = G.teams.filter(t => t.conf === conf);
+    const pairs = [];
+    for (let i = 0; i < confTeams.length; i++)
+      for (let j = i + 1; j < confTeams.length; j++)
+        if (confTeams[i].div !== confTeams[j].div) pairs.push([confTeams[i].id, confTeams[j].id]);
+
+    const nondivGames = {};
+    confTeams.forEach(t => nondivGames[t.id] = 0);
+    const pairGames = {};
+    pairs.forEach(([a, b]) => { pairGames[a + "_" + b] = 3; nondivGames[a] += 3; nondivGames[b] += 3; });
+
+    const shuffled = rng.shuffle(pairs);
+    for (let pass = 0; pass < 10; pass++) {
+      let changed = false;
+      for (const [a, b] of shuffled) {
+        const key = a + "_" + b;
+        if (pairGames[key] === 3 && nondivGames[a] < 36 && nondivGames[b] < 36) {
+          pairGames[key] = 4; nondivGames[a]++; nondivGames[b]++; changed = true;
+        }
+      }
+      if (!changed) break;
+    }
+    for (const [a, b] of pairs) addSeries(a, b, pairGames[a + "_" + b]);
+  });
+
+  const shuffled = rng.shuffle(games);
+  const schedule = [];
+  let day = 0, dayTeams = new Set(), gamesToday = 0;
+  for (const [home, away] of shuffled) {
+    if (dayTeams.has(home) || dayTeams.has(away) || gamesToday >= 15) {
+      day++; dayTeams = new Set(); gamesToday = 0;
+    }
+    schedule.push({homeId: home, awayId: away, day, played: false});
+    dayTeams.add(home); dayTeams.add(away); gamesToday++;
+  }
+  schedule.sort((a, b) => a.day - b.day);
+  return schedule;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SEASON SIMULATION
+// ═══════════════════════════════════════════════════════════════════
+function simMonth() {
+  const rng = new RNG(G.rngState++);
+  let gamesSimmed = 0;
+  const userGames = [];
+  const startDay = G.scheduleIdx;
+  const maxDays = startDay + 20; // ~20 game days per month
+
+  while (G.scheduleIdx < G.schedule.length) {
+    const game = G.schedule[G.scheduleIdx];
+    if (game.day >= maxDays) break;
+    game.played = true;
+    G.scheduleIdx++;
+    const home = getTeam(game.homeId);
+    const away = getTeam(game.awayId);
+    const result = simGame(rng, home, away);
+    if (result.homeScore > result.awayScore) { home.wins++; away.losses++; }
+    else { away.wins++; home.losses++; }
+
+    // Accumulate stats
+    for (const [pid, gs] of Object.entries(result.homeStats)) { const p = home.roster.find(pl => pl.id == pid); if (p) accumulateStats(p, gs); }
+    for (const [pid, gs] of Object.entries(result.awayStats)) { const p = away.roster.find(pl => pl.id == pid); if (p) accumulateStats(p, gs); }
+
+    if (game.homeId === G.userTeamId || game.awayId === G.userTeamId) {
+      const isHome = game.homeId === G.userTeamId;
+      const ut = userTeam();
+      userGames.push(`${isHome ? 'vs' : '@'} ${getTeam(isHome ? game.awayId : game.homeId).abbr}: ${isHome ? result.homeScore : result.awayScore}-${isHome ? result.awayScore : result.homeScore} ${(isHome ? result.homeScore > result.awayScore : result.awayScore > result.homeScore) ? 'W' : 'L'}`);
+    }
+    gamesSimmed++;
+  }
+
+  if (G.scheduleIdx >= G.schedule.length) {
+    computeAwards();
+    G.phase = "playoffs";
+    G.messages.push(`Regular season complete. ${userTeam().wins}-${userTeam().losses}.`);
+    setupPlayoffs();
+  } else {
+    G.messages.push(`Simulated ${gamesSimmed} games. Record: ${userTeam().wins}-${userTeam().losses}.`);
+  }
+  return userGames;
+}
+
+function simRestOfSeason() {
+  const rng = new RNG(G.rngState++);
+  while (G.scheduleIdx < G.schedule.length) {
+    const game = G.schedule[G.scheduleIdx];
+    game.played = true; G.scheduleIdx++;
+    const home = getTeam(game.homeId); const away = getTeam(game.awayId);
+    const result = simGame(rng, home, away);
+    if (result.homeScore > result.awayScore) { home.wins++; away.losses++; } else { away.wins++; home.losses++; }
+    for (const [pid, gs] of Object.entries(result.homeStats)) { const p = home.roster.find(pl => pl.id == pid); if (p) accumulateStats(p, gs); }
+    for (const [pid, gs] of Object.entries(result.awayStats)) { const p = away.roster.find(pl => pl.id == pid); if (p) accumulateStats(p, gs); }
+  }
+  computeAwards();
+  G.phase = "playoffs";
+  G.messages.push(`Season complete. Record: ${userTeam().wins}-${userTeam().losses}.`);
+  setupPlayoffs();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// AWARDS
+// ═══════════════════════════════════════════════════════════════════
+function computeAwards() {
+  const allPlayers = []; const teamLookup = {};
+  G.teams.forEach(t => t.roster.forEach(p => { allPlayers.push(p); teamLookup[p.id] = t.abbr; }));
+  const qualified = allPlayers.filter(p => p.stats.gp >= 40);
+  const awards = {};
+  const year = G.season;
+
+  if (qualified.length) {
+    const mvpCandidates = [...qualified].sort((a, b) => {
+      const scoreA = ppg(a) + rpg(a) * 0.8 + apg(a) + spg(a) * 1.5 + bpg(a) * 1.2;
+      const scoreB = ppg(b) + rpg(b) * 0.8 + apg(b) + spg(b) * 1.5 + bpg(b) * 1.2;
+      return scoreB - scoreA;
+    });
+    const mvp = mvpCandidates[0];
+    mvp.awards.push({year, award: "MVP"});
+    awards.MVP = {id: mvp.id, name: playerName(mvp), team: teamLookup[mvp.id], stats: `${ppg(mvp).toFixed(1)} PPG, ${rpg(mvp).toFixed(1)} RPG, ${apg(mvp).toFixed(1)} APG`};
+  }
+
+  const rookies = qualified.filter(p => p.yearsPro <= 1);
+  if (rookies.length) {
+    const royCandidates = [...rookies].sort((a, b) => (ppg(b) + rpg(b) * 0.5 + apg(b) * 0.5) - (ppg(a) + rpg(a) * 0.5 + apg(a) * 0.5));
+    const roy = royCandidates[0];
+    roy.awards.push({year, award: "ROTY"});
+    awards.ROTY = {id: roy.id, name: playerName(roy), team: teamLookup[roy.id], stats: `${ppg(roy).toFixed(1)} PPG, ${rpg(roy).toFixed(1)} RPG, ${apg(roy).toFixed(1)} APG`};
+  }
+
+  const usedIds = new Set();
+  function awardScore(p) { return ppg(p) + rpg(p) * 0.7 + apg(p) * 0.8 + spg(p) * 1.2 + bpg(p); }
+  function selectTeam(label) {
+    const eligible = qualified.filter(p => !usedIds.has(p.id));
+    const guards = eligible.filter(p => p.pos === "PG" || p.pos === "SG").sort((a, b) => awardScore(b) - awardScore(a));
+    const forwards = eligible.filter(p => p.pos === "SF" || p.pos === "PF").sort((a, b) => awardScore(b) - awardScore(a));
+    const centers = eligible.filter(p => p.pos === "C").sort((a, b) => awardScore(b) - awardScore(a));
+    const picked = [];
+    [[guards, 2], [forwards, 2], [centers, 1]].forEach(([group, count]) => {
+      group.slice(0, count).forEach(p => {
+        picked.push(p); usedIds.add(p.id);
+        p.awards.push({year, award: label});
+      });
+    });
+    return picked.map(p => ({id: p.id, name: playerName(p), pos: p.pos, team: teamLookup[p.id], stats: `${ppg(p).toFixed(1)}/${rpg(p).toFixed(1)}/${apg(p).toFixed(1)}`}));
+  }
+  awards["1st Team All-World"] = selectTeam("1st Team All-World");
+  awards["2nd Team All-World"] = selectTeam("2nd Team All-World");
+  awards["3rd Team All-World"] = selectTeam("3rd Team All-World");
+
+  G.seasonAwards = awards;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// PLAYOFFS
+// ═══════════════════════════════════════════════════════════════════
+function setupPlayoffs() {
+  const bracket = {rounds: [[]], currentRound: 0, champion: null, fmvpId: null};
+  ["Eastern", "Western"].forEach(conf => {
+    const seeds = standings(conf).slice(0, 8);
+    [[0,7],[3,4],[2,5],[1,6]].forEach(([hi, lo]) => {
+      bracket.rounds[0].push({highId: seeds[hi].id, lowId: seeds[lo].id, highRank: hi+1, lowRank: lo+1, highWins: 0, lowWins: 0, conf});
+    });
+  });
+  G.playoffBracket = bracket;
+}
+
+function simPlayoffRound() {
+  const rng = new RNG(G.rngState++);
+  const bracket = G.playoffBracket;
+  const series = bracket.rounds[bracket.currentRound];
+  for (const s of series) {
+    while (s.highWins < 4 && s.lowWins < 4) {
+      const home = (s.highWins + s.lowWins) < 7 && [true,true,false,false,true,false,true][s.highWins + s.lowWins] ? getTeam(s.highId) : getTeam(s.lowId);
+      const away = home.id === s.highId ? getTeam(s.lowId) : getTeam(s.highId);
+      const result = simGame(rng, home, away, true);
+      // Accumulate stats
+      for (const [pid, gs] of Object.entries(result.homeStats)) { const p = home.roster.find(pl => pl.id == pid); if (p) accumulateStats(p, gs); }
+      for (const [pid, gs] of Object.entries(result.awayStats)) { const p = away.roster.find(pl => pl.id == pid); if (p) accumulateStats(p, gs); }
+
+      if (result.homeScore > result.awayScore) {
+        if (home.id === s.highId) s.highWins++; else s.lowWins++;
+      } else {
+        if (away.id === s.highId) s.highWins++; else s.lowWins++;
+      }
+    }
+  }
+
+  // Check if finals complete
+  if (bracket.currentRound === 3) {
+    const finals = series[0];
+    bracket.champion = finals.highWins === 4 ? finals.highId : finals.lowId;
+    G.messages.push(`${getTeam(bracket.champion).city} ${getTeam(bracket.champion).name} win the championship!`);
+    goToOffseason();
+    return;
+  }
+
+  // Advance
+  bracket.currentRound++;
+  if (bracket.currentRound === 3) {
+    // Finals
+    const prev = bracket.rounds[2];
+    const eastWinner = prev.filter(s => s.conf === "Eastern").map(s => s.highWins === 4 ? s.highId : s.lowId)[0];
+    const westWinner = prev.filter(s => s.conf === "Western").map(s => s.highWins === 4 ? s.highId : s.lowId)[0];
+    const et = getTeam(eastWinner); const wt = getTeam(westWinner);
+    const ewp = et.wins / (et.wins + et.losses); const wwp = wt.wins / (wt.wins + wt.losses);
+    bracket.rounds.push([ewp >= wwp
+      ? {highId: eastWinner, lowId: westWinner, highRank: 0, lowRank: 0, highWins: 0, lowWins: 0, conf: "Finals"}
+      : {highId: westWinner, lowId: eastWinner, highRank: 0, lowRank: 0, highWins: 0, lowWins: 0, conf: "Finals"}
+    ]);
+  } else {
+    // Reseed
+    const prevSeries = bracket.rounds[bracket.currentRound - 1];
+    const newRound = [];
+    ["Eastern", "Western"].forEach(conf => {
+      const confSeries = prevSeries.filter(s => s.conf === conf);
+      const winners = confSeries.map(s => ({id: s.highWins === 4 ? s.highId : s.lowId, rank: s.highWins === 4 ? s.highRank : s.lowRank})).sort((a, b) => a.rank - b.rank);
+      if (winners.length >= 2) newRound.push({highId: winners[0].id, lowId: winners[winners.length-1].id, highRank: winners[0].rank, lowRank: winners[winners.length-1].rank, highWins: 0, lowWins: 0, conf});
+      if (winners.length >= 4) newRound.push({highId: winners[1].id, lowId: winners[winners.length-2].id, highRank: winners[1].rank, lowRank: winners[winners.length-2].rank, highWins: 0, lowWins: 0, conf});
+    });
+    bracket.rounds.push(newRound);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// OFFSEASON
+// ═══════════════════════════════════════════════════════════════════
+function goToOffseason() {
+  // Archive season
+  const historyEntry = {season: G.season, champion: G.playoffBracket?.champion, awards: G.seasonAwards, standings: {}};
+  ["Eastern","Western"].forEach(conf => { historyEntry.standings[conf] = standings(conf).map(t => ({id: t.id, abbr: t.abbr, wins: t.wins, losses: t.losses})); });
+  G.history.push(historyEntry);
+
+  // Archive player stats + age/develop/expire/retire
+  const rng = new RNG(G.rngState++);
+  G.teams.forEach(t => {
+    const toRetire = [];
+    t.roster.forEach(p => {
+      if (p.stats.gp > 0) p.career[String(G.season)] = {...p.stats};
+      p.stats = newStats();
+      developPlayer(p, rng);
+      p.age++; p.yearsPro++;
+      if (shouldRetire(p, rng)) toRetire.push(p.id);
+    });
+    toRetire.forEach(pid => { t.roster = t.roster.filter(p => p.id !== pid); });
+
+    // Expire contracts
+    const expiring = t.roster.filter(p => p.contract.years <= 1);
+    expiring.forEach(p => { t.roster = t.roster.filter(pl => pl.id !== p.id); p.contract = {salary: MIN_SALARY, years: 1}; G.freeAgents.push(p); });
+    t.roster.forEach(p => { p.contract.years = Math.max(1, p.contract.years - 1); });
+  });
+
+  // Retire free agents
+  G.freeAgents = G.freeAgents.filter(p => {
+    developPlayer(p, rng); p.age++; p.yearsPro++;
+    return !shouldRetire(p, rng);
+  });
+
+  // Add new free agents
+  for (let i = 0; i < 15; i++) {
+    const tier = rng.choice(["rotation","bench","bench","scrub","scrub"]);
+    const p = genPlayer(rng, {tier, age: rng.randInt(22, 30)});
+    G.freeAgents.push(p);
+  }
+
+  // AI free agency
+  for (let round = 0; round < 5; round++) {
+    const available = [...G.freeAgents].sort((a, b) => playerOvr(b) - playerOvr(a));
+    for (const player of available.slice(0, 30)) {
+      const needy = G.teams.filter(t => t.id !== G.userTeamId && t.roster.length < 15);
+      if (!needy.length) break;
+      const team = rng.choice(needy);
+      const salary = Math.max(MIN_SALARY, Math.floor(desiredSalary(player) * (0.85 + rng.next() * 0.20)));
+      if (teamPayroll(team) + salary <= SALARY_CAP + MLE) {
+        player.contract = {salary, years: rng.randInt(1, Math.min(4, Math.max(1, 6 - Math.max(0, player.age - 28))))};
+        G.freeAgents = G.freeAgents.filter(p => p.id !== player.id);
+        team.roster.push(player);
+      }
+    }
+  }
+
+  // Reset records
+  G.teams.forEach(t => { t.wins = 0; t.losses = 0; });
+  G.season++;
+
+  // Setup draft
+  setupDraft();
+  G.phase = "draft";
+}
+
+function developPlayer(player, rng) {
+  for (const attr of ATTRIBUTES) {
+    let change = 0;
+    const ovr = playerOvr(player);
+    const pot = player.potential;
+    if (player.age <= 22) change = rng.randInt(1, Math.min(6, Math.max(1, Math.floor((pot - ovr) / 4))));
+    else if (player.age <= 26) change = rng.randInt(0, Math.min(4, Math.max(1, Math.floor((pot - ovr) / 5))));
+    else if (player.age <= 29) change = rng.randInt(-1, 1);
+    else if (player.age <= 32) change = rng.randInt(-3, 0);
+    else if (player.age <= 35) change = rng.randInt(-5, -1);
+    else change = rng.randInt(-7, -2);
+    if (rng.next() < 0.05) change += rng.choice([-5,-3,3,5]);
+    player.ratings[attr] = Math.max(15, Math.min(99, player.ratings[attr] + change));
+  }
+  if (player.age >= 28) player.potential = Math.max(playerOvr(player), player.potential - rng.randInt(0, 3));
+}
+
+function shouldRetire(p, rng) {
+  const ovr = playerOvr(p);
+  if (p.age >= 40) return true;
+  if (p.age >= 38 && rng.next() < 0.7) return true;
+  if (p.age >= 36 && ovr < 40) return true;
+  if (p.age >= 34 && ovr < 35) return true;
+  if (ovr < 25) return true;
+  return false;
+}
+
+function desiredSalary(p) {
+  const ovr = playerOvr(p);
+  if (ovr >= 85) return Math.min(MAX_SALARY, 30e6 + (ovr - 85) * 1.5e6);
+  if (ovr >= 75) return 15e6 + (ovr - 75) * 1.5e6;
+  if (ovr >= 65) return 6e6 + (ovr - 65) * 900000;
+  if (ovr >= 55) return 2.5e6 + (ovr - 55) * 350000;
+  return MIN_SALARY;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// DRAFT
+// ═══════════════════════════════════════════════════════════════════
+function setupDraft() {
+  const rng = new RNG(G.rngState++);
+  const tiers = ["star","star","star","starter","starter","starter","starter","starter","starter","starter","starter","rotation","rotation","rotation","rotation","rotation","rotation","rotation","rotation","rotation","rotation","rotation","rotation","rotation","rotation","rotation","rotation","rotation","rotation","rotation","rotation","bench","bench","bench","bench","bench","bench","bench","bench","bench","bench","bench","bench","bench","bench","bench","bench","bench","bench","bench","bench","bench","scrub","scrub","scrub","scrub","scrub","scrub","scrub","scrub"];
+  const shuffled = rng.shuffle(tiers);
+  G.draftClass = [];
+  for (let i = 0; i < 60; i++) {
+    const p = genRookie(rng, shuffled[i] || "scrub");
+    const noise = rng.randInt(-12, 12);
+    const scoutedOvr = Math.max(25, Math.min(99, playerOvr(p) + noise));
+    G.draftClass.push({player: p, scoutedOvr, noise});
+  }
+  G.draftClass.sort((a, b) => b.scoutedOvr - a.scoutedOvr);
+
+  // Lottery
+  const allTeamsByRecord = [...G.teams].sort((a, b) => {
+    // Use previous season's record from history
+    const lastSeason = G.history[G.history.length - 1];
+    if (!lastSeason) return a.id - b.id;
+    const aTeam = [...lastSeason.standings.Eastern, ...lastSeason.standings.Western].find(t => t.id === a.id);
+    const bTeam = [...lastSeason.standings.Eastern, ...lastSeason.standings.Western].find(t => t.id === b.id);
+    if (!aTeam || !bTeam) return 0;
+    const aWp = aTeam.wins / (aTeam.wins + aTeam.losses || 1);
+    const bWp = bTeam.wins / (bTeam.wins + bTeam.losses || 1);
+    return aWp - bWp;
+  });
+
+  const lotteryTeams = allTeamsByRecord.slice(0, 14);
+  const nonLottery = allTeamsByRecord.slice(14);
+  const preLottery = {};
+  lotteryTeams.forEach((t, i) => preLottery[t.id] = i + 1);
+
+  const remaining = [...Array(14).keys()];
+  const topPicks = [];
+  for (let i = 0; i < 4; i++) {
+    const weights = remaining.map(idx => LOTTERY_ODDS[idx]);
+    const chosenLocal = rng.choices(remaining, weights);
+    topPicks.push(lotteryTeams[chosenLocal].id);
+    remaining.splice(remaining.indexOf(chosenLocal), 1);
+  }
+  const restLottery = remaining.map(idx => lotteryTeams[idx].id);
+  const lotteryOrder = [...topPicks, ...restLottery];
+  G.draftOrder = [...lotteryOrder, ...nonLottery.map(t => t.id)];
+
+  const totalOdds = LOTTERY_ODDS.reduce((a, b) => a + b, 0);
+  G.lotteryResults = lotteryOrder.map((tid, i) => {
+    const prePick = preLottery[tid];
+    const lastSeason = G.history[G.history.length - 1];
+    const allStandings = lastSeason ? [...lastSeason.standings.Eastern, ...lastSeason.standings.Western] : [];
+    const record = allStandings.find(t => t.id === tid);
+    return {
+      teamId: tid, abbr: getTeam(tid).abbr, fullName: `${getTeam(tid).city} ${getTeam(tid).name}`,
+      record: record ? `${record.wins}-${record.losses}` : "0-0",
+      prePick, postPick: i + 1, movement: prePick - (i + 1),
+      oddsPct: Math.round(LOTTERY_ODDS[prePick - 1] / totalOdds * 1000) / 10
+    };
+  });
+  G.draftPick = 0;
+}
+
+function draftPlayer(prospectIdx) {
+  const pick = G.draftPick;
+  const teamId = G.draftOrder[pick % 30];
+  const round = pick < 30 ? 1 : 2;
+  const pickInRound = pick < 30 ? pick + 1 : pick - 29;
+  const prospect = G.draftClass[prospectIdx];
+  const team = getTeam(teamId);
+
+  prospect.player.contract = {salary: getRookieSalary(pick + 1), years: Math.min(4, 5 - round)};
+  prospect.player.draftYear = G.season;
+  prospect.player.draftPick = pick + 1;
+  team.roster.push(prospect.player);
+  G.draftClass.splice(prospectIdx, 1);
+  G.draftPick++;
+
+  // Auto-draft remaining if not user team's pick
+  while (G.draftPick < 60 && G.draftOrder[G.draftPick % 30] !== G.userTeamId && G.draftClass.length) {
+    aiDraftPick();
+  }
+  if (G.draftPick >= 60 || !G.draftClass.length) {
+    G.phase = "free_agency";
+    G.messages.push("Draft complete! Free agency begins.");
+  }
+}
+
+function aiDraftPick() {
+  if (!G.draftClass.length || G.draftPick >= 60) return;
+  const rng = new RNG(G.rngState++);
+  const teamId = G.draftOrder[G.draftPick % 30];
+  const team = getTeam(teamId);
+  const round = G.draftPick < 30 ? 1 : 2;
+
+  // AI: pick best available with slight position need
+  const posStrength = {};
+  POSITIONS.forEach(pos => posStrength[pos] = 0);
+  team.roster.forEach(p => posStrength[p.pos] = Math.max(posStrength[p.pos], playerOvr(p)));
+  const weakestPos = POSITIONS.reduce((a, b) => posStrength[a] < posStrength[b] ? a : b);
+
+  const candidates = G.draftClass.slice(0, 10);
+  let best = candidates[0]; let bestScore = -1;
+  candidates.forEach(c => {
+    let score = c.scoutedOvr + rng.randInt(-3, 3);
+    if (c.player.pos === weakestPos) score += rng.randInt(3, 8);
+    if (score > bestScore) { bestScore = score; best = c; }
+  });
+
+  const idx = G.draftClass.indexOf(best);
+  best.player.contract = {salary: getRookieSalary(G.draftPick + 1), years: Math.min(4, 5 - round)};
+  best.player.draftYear = G.season;
+  best.player.draftPick = G.draftPick + 1;
+  team.roster.push(best.player);
+  G.draftClass.splice(idx, 1);
+  G.draftPick++;
+}
+
+// Auto-draft picks until user's turn or draft ends
+function autoDraftToUser() {
+  while (G.draftPick < 60 && G.draftOrder[G.draftPick % 30] !== G.userTeamId && G.draftClass.length) {
+    aiDraftPick();
+  }
+  if (G.draftPick >= 60 || !G.draftClass.length) {
+    G.phase = "free_agency";
+    G.messages.push("Draft complete! Free agency begins.");
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// FREE AGENCY / TRADES (simplified for artifact)
+// ═══════════════════════════════════════════════════════════════════
+function signFreeAgent(playerId, salary, years) {
+  const ut = userTeam();
+  if (ut.roster.length >= 15) return "Roster full (15 players).";
+  if (teamPayroll(ut) + salary > SALARY_CAP && salary > MLE) return "Not enough cap space.";
+  const player = G.freeAgents.find(p => p.id === playerId);
+  if (!player) return "Player not found.";
+  const minAcceptable = Math.floor(desiredSalary(player) * 0.75);
+  if (salary < minAcceptable) return `Offer too low. Wants at least ${fmtSalary(minAcceptable)}.`;
+  player.contract = {salary, years};
+  G.freeAgents = G.freeAgents.filter(p => p.id !== playerId);
+  ut.roster.push(player);
+  return `Signed ${playerName(player)}!`;
+}
+
+function releasePlayer(playerId) {
+  const ut = userTeam();
+  const idx = ut.roster.findIndex(p => p.id === playerId);
+  if (idx === -1) return "Player not found.";
+  const player = ut.roster.splice(idx, 1)[0];
+  player.contract = {salary: MIN_SALARY, years: 1};
+  G.freeAgents.push(player);
+  return `Released ${playerName(player)}.`;
+}
+
+function startNewSeason() {
+  const rng = new RNG(G.rngState++);
+  G.schedule = generateSchedule(rng);
+  G.scheduleIdx = 0;
+  G.phase = "regular_season";
+  G.playoffBracket = null;
+  G.draftClass = null;
+  G.draftOrder = null;
+  G.lotteryResults = null;
+  G.seasonAwards = null;
+  G.messages = [`${G.season} season begins!`];
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TRADING
+// ═══════════════════════════════════════════════════════════════════
+function playerTradeValue(p) {
+  const ovr = playerOvr(p); const pot = p.potential;
+  let base = ovr * 2;
+  const potBonus = p.age <= 25 ? (pot - ovr) * 1.5 : (pot - ovr) * 0.5;
+  const ageFactor = p.age <= 24 ? 1.2 : p.age <= 28 ? 1.0 : p.age <= 32 ? 0.8 : 0.5;
+  const salM = p.contract.salary / 1e6;
+  const contractFactor = ovr >= 80 ? 1.0 : (salM > 15 && ovr < 70 ? 0.7 : (salM < 5 ? 1.1 : 1.0));
+  return Math.max(1, (base + potBonus) * ageFactor * contractFactor);
+}
+
+function executeTrade(myPlayerIds, theirTeamId, theirPlayerIds) {
+  const ut = userTeam(); const them = getTeam(theirTeamId);
+
+  // Validate
+  const myPlayers = myPlayerIds.map(id => ut.roster.find(p => p.id === id)).filter(Boolean);
+  const theirPlayers = theirPlayerIds.map(id => them.roster.find(p => p.id === id)).filter(Boolean);
+  if (!myPlayers.length || !theirPlayers.length) return "Select players from both teams.";
+
+  const myVal = myPlayers.reduce((s, p) => s + playerTradeValue(p), 0);
+  const theirVal = theirPlayers.reduce((s, p) => s + playerTradeValue(p), 0);
+
+  // Salary matching
+  const myOutSalary = myPlayers.reduce((s, p) => s + p.contract.salary, 0);
+  const theirOutSalary = theirPlayers.reduce((s, p) => s + p.contract.salary, 0);
+  const max1 = myOutSalary * 1.25 + 5e6;
+  const max2 = theirOutSalary * 1.25 + 5e6;
+  if (theirOutSalary > max1) return "Salary mismatch: receiving too much salary.";
+  if (myOutSalary > max2) return "Salary mismatch: sending too much salary.";
+
+  // AI acceptance
+  const rng = new RNG(G.rngState++);
+  const threshold = theirVal * (0.80 + rng.next() * 0.15);
+  if (myVal < threshold) {
+    const deficit = Math.round((theirVal - myVal) / Math.max(theirVal, 1) * 100);
+    return `Trade rejected. They value their players ${deficit}% more than yours.`;
+  }
+
+  // Execute
+  myPlayers.forEach(p => { ut.roster = ut.roster.filter(pl => pl.id !== p.id); them.roster.push(p); });
+  theirPlayers.forEach(p => { them.roster = them.roster.filter(pl => pl.id !== p.id); ut.roster.push(p); });
+
+  return `Trade complete! Received ${theirPlayers.map(playerName).join(", ")}.`;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SAVE / LOAD
+// ═══════════════════════════════════════════════════════════════════
+function saveGame() {
+  try { localStorage.setItem("bball_gm_save", JSON.stringify(G)); return true; }
+  catch (e) { return false; }
+}
+function loadGame() {
+  try {
+    const data = localStorage.getItem("bball_gm_save");
+    if (!data) return false;
+    G = JSON.parse(data);
+    _nextId = Math.max(...G.teams.flatMap(t => t.roster.map(p => p.id)), ...G.freeAgents.map(p => p.id), 0) + 1;
+    return true;
+  } catch (e) { return false; }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// UI RENDERING
+// ═══════════════════════════════════════════════════════════════════
+let currentView = "dashboard";
+let viewState = {};
+
+function render() {
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+
+  if (!G || !G.userTeamId) {
+    renderTeamSelect(app);
+    return;
+  }
+
+  // Header
+  const ut = userTeam();
+  const hdr = h('header', {},
+    h('h1', {}, `${ut.city} ${ut.name}`),
+    h('div', {className: 'header-info'},
+      h('span', {className: 'season-badge'}, `${G.season}`),
+      h('span', {className: 'record-badge'}, G.phase === "regular_season" ? `${ut.wins}-${ut.losses}` : G.phase.replace("_", " ").toUpperCase()),
+      h('span', {className: 'hide-mobile text-muted'}, `OVR ${teamOvr(ut)} | Cap ${fmtSalary(teamCapSpace(ut))}`)
+    )
+  );
+  app.appendChild(hdr);
+
+  // Nav
+  const tabs = [
+    ["dashboard", "Dashboard"], ["roster", "Roster"], ["standings", "Standings"],
+    ["leaders", "Leaders"], ["free_agents", "Free Agents"], ["trade", "Trade"],
+    ["history", "History"]
+  ];
+  if (G.phase === "draft") tabs.splice(3, 0, ["draft", "Draft"]);
+  if (G.phase === "playoffs") tabs.splice(3, 0, ["playoffs", "Playoffs"]);
+
+  const nav = h('nav', {});
+  tabs.forEach(([id, label]) => {
+    const btn = h('button', {className: currentView === id ? 'active' : '', onclick: () => { currentView = id; viewState = {}; render(); }}, label);
+    nav.appendChild(btn);
+  });
+  app.appendChild(nav);
+
+  // Main
+  const main = h('main', {});
+  app.appendChild(main);
+
+  switch (currentView) {
+    case "dashboard": renderDashboard(main); break;
+    case "roster": renderRoster(main); break;
+    case "standings": renderStandings(main); break;
+    case "leaders": renderLeaders(main); break;
+    case "free_agents": renderFreeAgents(main); break;
+    case "trade": renderTrade(main); break;
+    case "draft": renderDraft(main); break;
+    case "playoffs": renderPlayoffs(main); break;
+    case "history": renderHistory(main); break;
+    case "player": renderPlayer(main); break;
+    case "lottery": renderLottery(main); break;
+  }
+
+  // Action bar
+  const actionBar = h('div', {className: 'action-bar'});
+  if (G.phase === "regular_season") {
+    actionBar.appendChild(h('button', {className: 'btn-primary', onclick: () => { simMonth(); render(); }}, 'Sim Month'));
+    actionBar.appendChild(h('button', {className: 'btn-secondary', onclick: () => { simRestOfSeason(); render(); }}, 'Sim Rest'));
+  } else if (G.phase === "playoffs") {
+    const bracket = G.playoffBracket;
+    if (!bracket.champion) {
+      const roundNames = ["First Round", "Conf Semis", "Conf Finals", "Finals"];
+      actionBar.appendChild(h('button', {className: 'btn-primary', onclick: () => { simPlayoffRound(); render(); }}, `Sim ${roundNames[bracket.currentRound]}`));
+    }
+  } else if (G.phase === "draft") {
+    if (G.draftPick < 60 && G.draftOrder[G.draftPick % 30] !== G.userTeamId) {
+      actionBar.appendChild(h('button', {className: 'btn-primary', onclick: () => { autoDraftToUser(); currentView = "draft"; render(); }}, 'Skip to My Pick'));
+    }
+  } else if (G.phase === "free_agency") {
+    actionBar.appendChild(h('button', {className: 'btn-primary', onclick: () => { startNewSeason(); currentView = "dashboard"; render(); }}, `Start ${G.season} Season`));
+  } else if (G.phase === "preseason") {
+    actionBar.appendChild(h('button', {className: 'btn-primary', onclick: () => { startNewSeason(); currentView = "dashboard"; render(); }}, 'Start Season'));
+  }
+  actionBar.appendChild(h('button', {className: 'btn-secondary btn-sm', onclick: () => { if (saveGame()) showToast("Game saved!"); else showToast("Save failed."); }}, 'Save'));
+  app.appendChild(actionBar);
+}
+
+// ── TEAM SELECT ──────────────────────────────────────────────────
+function renderTeamSelect(app) {
+  const wrap = h('div', {style: {maxWidth: '700px', margin: '0 auto', padding: '24px 16px'}});
+  wrap.appendChild(h('h1', {style: {fontSize: '1.5rem', fontWeight: '900', marginBottom: '4px', textAlign: 'center'}}, 'Basketball Franchise Manager'));
+  wrap.appendChild(h('p', {className: 'text-muted', style: {textAlign: 'center', marginBottom: '24px', fontSize: '0.8125rem'}}, 'Choose your team and build a dynasty'));
+
+  // Load game button
+  if (localStorage.getItem("bball_gm_save")) {
+    const loadBtn = h('button', {className: 'btn-primary', style: {width: '100%', marginBottom: '16px', padding: '12px'}, onclick: () => {
+      if (loadGame()) { render(); } else showToast("Failed to load save.");
+    }}, 'Continue Saved Game');
+    wrap.appendChild(loadBtn);
+    wrap.appendChild(h('p', {className: 'text-muted text-center mb-16', style: {fontSize: '0.75rem'}}, '- or start new -'));
+  }
+
+  // Team grid
+  const seed = Date.now();
+  G = newGame(seed);
+
+  ["Eastern", "Western"].forEach(conf => {
+    wrap.appendChild(h('h2', {style: {fontSize: '0.75rem', color: 'var(--text-2)', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '8px', marginTop: '16px'}}, conf + " Conference"));
+    const grid = h('div', {style: {display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '8px', marginBottom: '16px'}});
+    G.teams.filter(t => t.conf === conf).forEach(team => {
+      const card = h('button', {
+        className: 'btn-secondary',
+        style: {textAlign: 'left', padding: '10px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center'},
+        onclick: () => { G.userTeamId = team.id; G.phase = "preseason"; render(); }
+      },
+        h('span', {style: {fontWeight: '700'}}, `${team.abbr}`),
+        h('span', {className: 'text-muted', style: {fontSize: '0.6875rem'}}, `OVR ${teamOvr(team)}`)
+      );
+      grid.appendChild(card);
+    });
+    wrap.appendChild(grid);
+  });
+  app.appendChild(wrap);
+}
+
+// ── DASHBOARD ────────────────────────────────────────────────────
+function renderDashboard(main) {
+  const ut = userTeam();
+
+  // Messages
+  if (G.messages.length) {
+    const msgPanel = h('div', {className: 'panel animate-in'});
+    G.messages.forEach(m => msgPanel.appendChild(h('p', {style: {fontSize: '0.8125rem', marginBottom: '4px'}}, m)));
+    main.appendChild(msgPanel);
+    G.messages = [];
+  }
+
+  // Awards banner
+  if (G.seasonAwards && G.phase !== "regular_season") {
+    const awardsPanel = h('div', {className: 'panel'});
+    awardsPanel.appendChild(h('h2', {}, `${G.season} Awards`));
+    const awardGrid = h('div', {className: 'grid-2'});
+    if (G.seasonAwards.MVP) {
+      awardGrid.appendChild(h('div', {className: 'stat-tile'},
+        h('div', {className: 'label'}, 'MVP'),
+        h('div', {style: {fontSize: '0.875rem', fontWeight: '700', marginTop: '4px'}},
+          h('span', {className: 'clickable', onclick: () => showPlayer(G.seasonAwards.MVP.id)}, G.seasonAwards.MVP.name)),
+        h('div', {className: 'text-muted', style: {fontSize: '0.6875rem'}}, G.seasonAwards.MVP.stats)
+      ));
+    }
+    if (G.seasonAwards.ROTY) {
+      awardGrid.appendChild(h('div', {className: 'stat-tile'},
+        h('div', {className: 'label'}, 'Rookie of the Year'),
+        h('div', {style: {fontSize: '0.875rem', fontWeight: '700', marginTop: '4px'}},
+          h('span', {className: 'clickable', onclick: () => showPlayer(G.seasonAwards.ROTY.id)}, G.seasonAwards.ROTY.name)),
+        h('div', {className: 'text-muted', style: {fontSize: '0.6875rem'}}, G.seasonAwards.ROTY.stats)
+      ));
+    }
+    awardsPanel.appendChild(awardGrid);
+    main.appendChild(awardsPanel);
+  }
+
+  // Stat tiles
+  const statsPanel = h('div', {className: 'panel'});
+  statsPanel.appendChild(h('h2', {}, 'Team Overview'));
+  const tileGrid = h('div', {className: 'grid-3 mb-12'});
+
+  const starters = getStarters(ut);
+  const topScorer = ut.roster.filter(p => p.stats.gp > 0).sort((a, b) => ppg(b) - ppg(a))[0];
+
+  tileGrid.appendChild(h('div', {className: 'stat-tile'}, h('div', {className: 'value'}, `${teamOvr(ut)}`), h('div', {className: 'label'}, 'Team OVR')));
+  tileGrid.appendChild(h('div', {className: 'stat-tile'}, h('div', {className: 'value'}, `${ut.roster.length}`), h('div', {className: 'label'}, 'Roster')));
+  tileGrid.appendChild(h('div', {className: 'stat-tile'}, h('div', {className: 'value'}, fmtSalary(teamPayroll(ut))), h('div', {className: 'label'}, 'Payroll')));
+  if (topScorer) tileGrid.appendChild(h('div', {className: 'stat-tile'},
+    h('div', {className: 'value'}, ppg(topScorer).toFixed(1)),
+    h('div', {className: 'label'},
+      h('span', {className: 'clickable', onclick: () => showPlayer(topScorer.id)}, `${playerName(topScorer)} PPG`))
+  ));
+
+  statsPanel.appendChild(tileGrid);
+
+  // Conference standings preview
+  ["Eastern", "Western"].forEach(conf => {
+    const stand = standings(conf).slice(0, 8);
+    const tbl = h('table', {});
+    tbl.appendChild(h('thead', {}, h('tr', {},
+      h('th', {}, '#'), h('th', {}, conf.substring(0, 4)), h('th', {className: 'text-right'}, 'W'), h('th', {className: 'text-right'}, 'L'))));
+    const tbody = h('tbody', {});
+    stand.forEach((t, i) => {
+      const tr = h('tr', {className: t.id === G.userTeamId ? 'user-row' : ''},
+        h('td', {className: 'text-muted'}, `${i+1}`),
+        h('td', {}, h('span', {style: {fontWeight: '600'}}, t.abbr)),
+        h('td', {className: 'text-right'}, `${t.wins}`),
+        h('td', {className: 'text-right'}, `${t.losses}`));
+      tbody.appendChild(tr);
+    });
+    tbl.appendChild(tbody);
+    statsPanel.appendChild(tbl);
+    if (conf === "Eastern") statsPanel.appendChild(h('div', {style: {height: '12px'}}));
+  });
+  main.appendChild(statsPanel);
+}
+
+// ── ROSTER ───────────────────────────────────────────────────────
+function renderRoster(main) {
+  const ut = userTeam();
+  const panel = h('div', {className: 'panel'});
+  panel.appendChild(h('h2', {}, 'Roster'));
+  const wrap = h('div', {className: 'table-wrap'});
+  const tbl = h('table', {});
+  tbl.appendChild(h('thead', {}, h('tr', {},
+    h('th', {}, 'Name'), h('th', {}, 'Pos'), h('th', {className:'text-right'}, 'OVR'),
+    h('th', {className:'text-right'}, 'POT'), h('th', {className:'text-right'}, 'Age'),
+    h('th', {className:'text-right hide-mobile'}, 'PPG'), h('th', {className:'text-right hide-mobile'}, 'RPG'),
+    h('th', {className:'text-right hide-mobile'}, 'APG'), h('th', {className:'text-right'}, 'Salary'),
+    h('th', {className:'text-right hide-mobile'}, 'Yrs'), h('th', {})
+  )));
+  const tbody = h('tbody', {});
+  ut.roster.sort((a, b) => playerOvr(b) - playerOvr(a)).forEach(p => {
+    const ovr = playerOvr(p);
+    const tr = h('tr', {},
+      h('td', {}, h('span', {className: 'clickable', onclick: () => showPlayer(p.id)}, playerName(p))),
+      h('td', {className: 'text-muted'}, p.pos),
+      h('td', {className: 'text-right', style: {fontWeight: '700', color: ratingColor(ovr)}}, `${ovr}`),
+      h('td', {className: 'text-right text-muted'}, `${p.potential}`),
+      h('td', {className: 'text-right'}, `${p.age}`),
+      h('td', {className: 'text-right hide-mobile'}, p.stats.gp ? ppg(p).toFixed(1) : '-'),
+      h('td', {className: 'text-right hide-mobile'}, p.stats.gp ? rpg(p).toFixed(1) : '-'),
+      h('td', {className: 'text-right hide-mobile'}, p.stats.gp ? apg(p).toFixed(1) : '-'),
+      h('td', {className: 'text-right'}, fmtSalary(p.contract.salary)),
+      h('td', {className: 'text-right text-muted hide-mobile'}, `${p.contract.years}`),
+      h('td', {}, h('button', {className: 'btn-danger btn-sm', onclick: () => {
+        const msg = releasePlayer(p.id);
+        showToast(msg); render();
+      }}, 'Cut'))
+    );
+    tbody.appendChild(tr);
+  });
+  tbl.appendChild(tbody);
+  wrap.appendChild(tbl);
+  panel.appendChild(wrap);
+  main.appendChild(panel);
+}
+
+// ── STANDINGS ────────────────────────────────────────────────────
+function renderStandings(main) {
+  ["Eastern", "Western"].forEach(conf => {
+    const panel = h('div', {className: 'panel'});
+    panel.appendChild(h('h2', {}, `${conf} Conference`));
+    const wrap = h('div', {className: 'table-wrap'});
+    const tbl = h('table', {});
+    tbl.appendChild(h('thead', {}, h('tr', {},
+      h('th', {}, '#'), h('th', {}, 'Team'), h('th', {className:'text-right'}, 'W'),
+      h('th', {className:'text-right'}, 'L'), h('th', {className:'text-right hide-mobile'}, 'PCT'),
+      h('th', {className:'text-right hide-mobile'}, 'OVR')
+    )));
+    const tbody = h('tbody', {});
+    standings(conf).forEach((t, i) => {
+      const wp = (t.wins + t.losses) > 0 ? (t.wins / (t.wins + t.losses)).toFixed(3) : '.000';
+      const tr = h('tr', {className: t.id === G.userTeamId ? 'user-row' : ''},
+        h('td', {className: 'text-muted'}, `${i+1}`),
+        h('td', {style: {fontWeight: '600'}}, `${t.city} ${t.name}`),
+        h('td', {className: 'text-right'}, `${t.wins}`),
+        h('td', {className: 'text-right'}, `${t.losses}`),
+        h('td', {className: 'text-right hide-mobile text-muted'}, wp),
+        h('td', {className: 'text-right hide-mobile'}, `${teamOvr(t)}`)
+      );
+      tbody.appendChild(tr);
+    });
+    tbl.appendChild(tbody);
+    wrap.appendChild(tbl);
+    panel.appendChild(wrap);
+    main.appendChild(panel);
+  });
+}
+
+// ── LEADERS ──────────────────────────────────────────────────────
+function renderLeaders(main) {
+  const allPlayers = G.teams.flatMap(t => t.roster.map(p => ({...p, teamAbbr: t.abbr}))).filter(p => p.stats.gp >= 10);
+  const cats = [
+    {name: "Scoring", fn: ppg, fmt: v => v.toFixed(1), suffix: "PPG"},
+    {name: "Rebounds", fn: rpg, fmt: v => v.toFixed(1), suffix: "RPG"},
+    {name: "Assists", fn: apg, fmt: v => v.toFixed(1), suffix: "APG"},
+    {name: "Steals", fn: spg, fmt: v => v.toFixed(1), suffix: "SPG"},
+    {name: "Blocks", fn: bpg, fmt: v => v.toFixed(1), suffix: "BPG"},
+  ];
+  const grid = h('div', {className: 'grid-2'});
+  cats.forEach(cat => {
+    const sorted = [...allPlayers].sort((a, b) => cat.fn(b) - cat.fn(a)).slice(0, 10);
+    const panel = h('div', {className: 'panel'});
+    panel.appendChild(h('h2', {}, cat.name));
+    const tbl = h('table', {});
+    const tbody = h('tbody', {});
+    sorted.forEach((p, i) => {
+      tbody.appendChild(h('tr', {className: p.id === G.userTeamId ? '' : ''},
+        h('td', {className: 'text-muted', style: {width: '20px'}}, `${i+1}`),
+        h('td', {}, h('span', {className: 'clickable', onclick: () => showPlayer(p.id)}, `${p.firstName} ${p.lastName}`)),
+        h('td', {className: 'text-muted'}, p.teamAbbr),
+        h('td', {className: 'text-right', style: {fontWeight: '700'}}, `${cat.fmt(cat.fn(p))}`)
+      ));
+    });
+    tbl.appendChild(tbody);
+    panel.appendChild(tbl);
+    grid.appendChild(panel);
+  });
+  main.appendChild(grid);
+}
+
+// ── FREE AGENTS ──────────────────────────────────────────────────
+function renderFreeAgents(main) {
+  const panel = h('div', {className: 'panel'});
+  panel.appendChild(h('h2', {}, 'Free Agents'));
+  const sorted = [...G.freeAgents].sort((a, b) => playerOvr(b) - playerOvr(a)).slice(0, 40);
+  const wrap = h('div', {className: 'table-wrap'});
+  const tbl = h('table', {});
+  tbl.appendChild(h('thead', {}, h('tr', {},
+    h('th', {}, 'Name'), h('th', {}, 'Pos'), h('th', {className:'text-right'}, 'OVR'),
+    h('th', {className:'text-right'}, 'Age'), h('th', {className:'text-right'}, 'Asking'), h('th', {})
+  )));
+  const tbody = h('tbody', {});
+  sorted.forEach(p => {
+    const ovr = playerOvr(p);
+    const ask = desiredSalary(p);
+    tbody.appendChild(h('tr', {},
+      h('td', {}, h('span', {className: 'clickable', onclick: () => showPlayer(p.id)}, playerName(p))),
+      h('td', {className: 'text-muted'}, p.pos),
+      h('td', {className: 'text-right', style: {fontWeight: '700', color: ratingColor(ovr)}}, `${ovr}`),
+      h('td', {className: 'text-right'}, `${p.age}`),
+      h('td', {className: 'text-right'}, fmtSalary(ask)),
+      h('td', {}, h('button', {className: 'btn-success btn-sm', onclick: () => {
+        const msg = signFreeAgent(p.id, ask, 2);
+        showToast(msg); render();
+      }}, 'Sign'))
+    ));
+  });
+  tbl.appendChild(tbody);
+  wrap.appendChild(tbl);
+  panel.appendChild(wrap);
+  main.appendChild(panel);
+}
+
+// ── TRADE ────────────────────────────────────────────────────────
+function renderTrade(main) {
+  if (!viewState.tradePartner) viewState.tradePartner = G.teams.find(t => t.id !== G.userTeamId).id;
+  if (!viewState.myOffer) viewState.myOffer = new Set();
+  if (!viewState.theirOffer) viewState.theirOffer = new Set();
+
+  const ut = userTeam();
+  const them = getTeam(viewState.tradePartner);
+
+  // Partner selector
+  const selectPanel = h('div', {className: 'panel'});
+  const sel = h('select', {onchange: (e) => { viewState.tradePartner = parseInt(e.target.value); viewState.theirOffer = new Set(); render(); }});
+  G.teams.filter(t => t.id !== G.userTeamId).forEach(t => {
+    const opt = h('option', {value: t.id}, `${t.city} ${t.name} (${teamOvr(t)} OVR)`);
+    if (t.id === viewState.tradePartner) opt.selected = true;
+    sel.appendChild(opt);
+  });
+  selectPanel.appendChild(h('div', {className: 'flex-row'}, h('span', {style: {fontWeight: '600', fontSize: '0.8125rem'}}, 'Trade with:'), sel));
+  main.appendChild(selectPanel);
+
+  // Two columns
+  const grid = h('div', {className: 'grid-2'});
+
+  // My players
+  const myPanel = h('div', {className: 'panel'});
+  myPanel.appendChild(h('h3', {}, `${ut.abbr} (You)`));
+  ut.roster.sort((a, b) => playerOvr(b) - playerOvr(a)).forEach(p => {
+    const selected = viewState.myOffer.has(p.id);
+    const row = h('div', {
+      className: 'flex-between', style: {padding: '4px 0', borderBottom: '1px solid var(--border)', cursor: 'pointer', background: selected ? 'var(--red-dim)' : ''},
+      onclick: () => { if (selected) viewState.myOffer.delete(p.id); else viewState.myOffer.add(p.id); render(); }
+    },
+      h('span', {style: {fontSize: '0.75rem'}}, `${playerName(p)} (${p.pos}, ${playerOvr(p)})`),
+      h('span', {style: {fontSize: '0.6875rem', color: 'var(--text-2)'}}, fmtSalary(p.contract.salary))
+    );
+    myPanel.appendChild(row);
+  });
+  grid.appendChild(myPanel);
+
+  // Their players
+  const theirPanel = h('div', {className: 'panel'});
+  theirPanel.appendChild(h('h3', {}, `${them.abbr}`));
+  them.roster.sort((a, b) => playerOvr(b) - playerOvr(a)).forEach(p => {
+    const selected = viewState.theirOffer.has(p.id);
+    const row = h('div', {
+      className: 'flex-between', style: {padding: '4px 0', borderBottom: '1px solid var(--border)', cursor: 'pointer', background: selected ? 'var(--green-dim)' : ''},
+      onclick: () => { if (selected) viewState.theirOffer.delete(p.id); else viewState.theirOffer.add(p.id); render(); }
+    },
+      h('span', {style: {fontSize: '0.75rem'}}, `${playerName(p)} (${p.pos}, ${playerOvr(p)})`),
+      h('span', {style: {fontSize: '0.6875rem', color: 'var(--text-2)'}}, fmtSalary(p.contract.salary))
+    );
+    theirPanel.appendChild(row);
+  });
+  grid.appendChild(theirPanel);
+  main.appendChild(grid);
+
+  // Propose button
+  if (viewState.myOffer.size && viewState.theirOffer.size) {
+    const propPanel = h('div', {className: 'panel', style: {textAlign: 'center'}});
+    propPanel.appendChild(h('button', {className: 'btn-primary', style: {padding: '10px 32px'}, onclick: () => {
+      const msg = executeTrade([...viewState.myOffer], viewState.tradePartner, [...viewState.theirOffer]);
+      viewState.myOffer = new Set(); viewState.theirOffer = new Set();
+      showToast(msg); render();
+    }}, 'Propose Trade'));
+    main.appendChild(propPanel);
+  }
+}
+
+// ── DRAFT ────────────────────────────────────────────────────────
+function renderDraft(main) {
+  if (!G.draftClass) return;
+
+  // Show lottery first if haven't seen it
+  if (G.lotteryResults && !viewState.lotteryDone) {
+    renderLottery(main);
+    return;
+  }
+
+  const currentTeamId = G.draftPick < 60 ? G.draftOrder[G.draftPick % 30] : null;
+  const isUserPick = currentTeamId === G.userTeamId;
+  const round = G.draftPick < 30 ? 1 : 2;
+  const pickInRound = G.draftPick < 30 ? G.draftPick + 1 : G.draftPick - 29;
+
+  const panel = h('div', {className: 'panel'});
+  if (isUserPick) {
+    panel.appendChild(h('h2', {style: {color: 'var(--accent)'}}, `YOUR PICK - Round ${round}, Pick ${pickInRound} (#${G.draftPick + 1} Overall)`));
+  } else if (currentTeamId) {
+    panel.appendChild(h('h2', {}, `Round ${round}, Pick ${pickInRound} - ${getTeam(currentTeamId).abbr}`));
+  } else {
+    panel.appendChild(h('h2', {}, 'Draft Complete'));
+  }
+
+  const wrap = h('div', {className: 'table-wrap'});
+  const tbl = h('table', {});
+  tbl.appendChild(h('thead', {}, h('tr', {},
+    h('th', {}, '#'), h('th', {}, 'Name'), h('th', {}, 'Pos'),
+    h('th', {className:'text-right'}, 'Scout OVR'), h('th', {className:'text-right'}, 'POT'),
+    h('th', {className:'text-right'}, 'Age'), isUserPick ? h('th', {}) : null
+  )));
+  const tbody = h('tbody', {});
+  G.draftClass.slice(0, 30).forEach((prospect, i) => {
+    const p = prospect.player;
+    const ovr = prospect.scoutedOvr;
+    tbody.appendChild(h('tr', {},
+      h('td', {className: 'text-muted'}, `${i+1}`),
+      h('td', {style: {fontWeight: '600'}}, playerName(p)),
+      h('td', {className: 'text-muted'}, p.pos),
+      h('td', {className: 'text-right', style: {fontWeight: '700', color: ratingColor(ovr)}}, `${ovr}`),
+      h('td', {className: 'text-right text-muted'}, `${p.potential}`),
+      h('td', {className: 'text-right'}, `${p.age}`),
+      isUserPick ? h('td', {}, h('button', {className: 'btn-primary btn-sm', onclick: () => { draftPlayer(i); render(); }}, 'Draft')) : null
+    ));
+  });
+  tbl.appendChild(tbody);
+  wrap.appendChild(tbl);
+  panel.appendChild(wrap);
+  main.appendChild(panel);
+}
+
+// ── LOTTERY ──────────────────────────────────────────────────────
+function renderLottery(main) {
+  if (!G.lotteryResults) return;
+  const panel = h('div', {className: 'panel'});
+  panel.appendChild(h('h2', {}, 'Draft Lottery Results'));
+
+  const wrap = h('div', {className: 'table-wrap'});
+  const tbl = h('table', {});
+  tbl.appendChild(h('thead', {}, h('tr', {},
+    h('th', {}, 'Pick'), h('th', {}, 'Team'), h('th', {className:'text-right hide-mobile'}, 'Record'),
+    h('th', {className:'text-right hide-mobile'}, 'Pre-Lottery'), h('th', {className:'text-right'}, 'Movement')
+  )));
+  const tbody = h('tbody', {});
+  G.lotteryResults.forEach(r => {
+    const isUser = r.teamId === G.userTeamId;
+    const mvmt = r.movement > 0 ? `+${r.movement}` : r.movement < 0 ? `${r.movement}` : '-';
+    const mvmtColor = r.movement > 0 ? 'var(--green)' : r.movement < 0 ? 'var(--red)' : 'var(--text-2)';
+    tbody.appendChild(h('tr', {className: isUser ? 'user-row' : ''},
+      h('td', {style: {fontWeight: '700'}}, `#${r.postPick}`),
+      h('td', {style: {fontWeight: isUser ? '700' : '500'}}, `${r.fullName}${isUser ? ' (YOU)' : ''}`),
+      h('td', {className: 'text-right hide-mobile text-muted'}, r.record),
+      h('td', {className: 'text-right hide-mobile text-muted'}, `#${r.prePick}`),
+      h('td', {className: 'text-right', style: {fontWeight: '700', color: mvmtColor}}, mvmt)
+    ));
+  });
+  tbl.appendChild(tbody);
+  wrap.appendChild(tbl);
+  panel.appendChild(wrap);
+
+  panel.appendChild(h('div', {style: {textAlign: 'center', marginTop: '16px'}},
+    h('button', {className: 'btn-primary', style: {padding: '10px 32px'}, onclick: () => {
+      viewState.lotteryDone = true;
+      autoDraftToUser();
+      render();
+    }}, 'Proceed to Draft')
+  ));
+  main.appendChild(panel);
+}
+
+// ── PLAYOFFS ─────────────────────────────────────────────────────
+function renderPlayoffs(main) {
+  if (!G.playoffBracket) return;
+  const bracket = G.playoffBracket;
+  const roundNames = ["First Round", "Conference Semifinals", "Conference Finals", "Finals"];
+
+  if (bracket.champion) {
+    const champ = getTeam(bracket.champion);
+    const champPanel = h('div', {className: 'panel', style: {textAlign: 'center', borderColor: 'var(--gold)'}});
+    champPanel.appendChild(h('h2', {style: {color: 'var(--gold)'}}, 'Champion'));
+    champPanel.appendChild(h('div', {style: {fontSize: '1.25rem', fontWeight: '800'}}, `${champ.city} ${champ.name}`));
+    main.appendChild(champPanel);
+  }
+
+  bracket.rounds.forEach((roundSeries, ri) => {
+    const panel = h('div', {className: 'panel'});
+    panel.appendChild(h('h2', {}, roundNames[ri] || `Round ${ri + 1}`));
+    roundSeries.forEach(s => {
+      const high = getTeam(s.highId); const low = getTeam(s.lowId);
+      const isComplete = s.highWins === 4 || s.lowWins === 4;
+      const winnerId = s.highWins === 4 ? s.highId : s.lowWins === 4 ? s.lowId : null;
+      const card = h('div', {style: {
+        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+        padding: '8px 12px', background: 'var(--surface-2)', borderRadius: '6px', marginBottom: '6px',
+        border: (s.highId === G.userTeamId || s.lowId === G.userTeamId) ? '1px solid var(--accent)' : '1px solid var(--border)'
+      }},
+        h('div', {style: {fontWeight: winnerId === s.highId ? '800' : '500', opacity: winnerId === s.lowId ? '0.5' : '1'}},
+          `(${s.highRank || '-'}) ${high.abbr}`),
+        h('div', {style: {fontWeight: '800', fontFamily: "'JetBrains Mono', monospace", fontSize: '0.875rem'}}, `${s.highWins} - ${s.lowWins}`),
+        h('div', {style: {fontWeight: winnerId === s.lowId ? '800' : '500', opacity: winnerId === s.highId ? '0.5' : '1', textAlign: 'right'}},
+          `${low.abbr} (${s.lowRank || '-'})`)
+      );
+      panel.appendChild(card);
+    });
+    main.appendChild(panel);
+  });
+}
+
+// ── HISTORY ──────────────────────────────────────────────────────
+function renderHistory(main) {
+  if (!G.history.length) { main.appendChild(h('div', {className: 'panel'}, h('p', {className: 'text-muted'}, 'No completed seasons yet.'))); return; }
+  [...G.history].reverse().forEach(entry => {
+    const panel = h('div', {className: 'panel'});
+    const champ = entry.champion ? getTeam(entry.champion) : null;
+    panel.appendChild(h('h2', {}, `${entry.season} Season`));
+    if (champ) panel.appendChild(h('div', {className: 'badge badge-gold mb-8'}, `Champion: ${champ.city} ${champ.name}`));
+    if (entry.awards) {
+      if (entry.awards.MVP) panel.appendChild(h('div', {style: {fontSize: '0.8125rem', marginBottom: '4px'}}, h('span', {className: 'badge badge-gold'}, 'MVP'), ` ${entry.awards.MVP.name} (${entry.awards.MVP.stats})`));
+      if (entry.awards.ROTY) panel.appendChild(h('div', {style: {fontSize: '0.8125rem', marginBottom: '4px'}}, h('span', {className: 'badge badge-green'}, 'ROTY'), ` ${entry.awards.ROTY.name} (${entry.awards.ROTY.stats})`));
+    }
+    main.appendChild(panel);
+  });
+}
+
+// ── PLAYER DETAIL ────────────────────────────────────────────────
+function showPlayer(pid) {
+  viewState.playerId = pid;
+  currentView = "player";
+  render();
+}
+
+function renderPlayer(main) {
+  const pid = viewState.playerId;
+  let player = null; let teamAbbr = "FA";
+  for (const t of G.teams) { const p = t.roster.find(pl => pl.id === pid); if (p) { player = p; teamAbbr = t.abbr; break; } }
+  if (!player) { player = G.freeAgents.find(p => p.id === pid); }
+  if (!player) { main.appendChild(h('div', {className: 'panel'}, h('p', {}, 'Player not found.'))); return; }
+
+  const ovr = playerOvr(player);
+
+  // Bio
+  const bio = h('div', {className: 'panel'});
+  bio.appendChild(h('div', {className: 'flex-between mb-8'},
+    h('div', {},
+      h('h3', {style: {fontSize: '1.125rem'}}, playerName(player)),
+      h('div', {className: 'text-muted', style: {fontSize: '0.8125rem'}}, `${player.pos} | ${teamAbbr} | Age ${player.age} | ${fmtHeight(player.height)}, ${player.weight} lbs`)
+    ),
+    h('div', {style: {display: 'flex', gap: '8px'}},
+      h('div', {className: 'stat-tile', style: {minWidth: '60px'}}, h('div', {className: 'value', style: {color: ratingColor(ovr)}}, `${ovr}`), h('div', {className: 'label'}, 'OVR')),
+      h('div', {className: 'stat-tile', style: {minWidth: '60px'}}, h('div', {className: 'value text-accent'}, `${player.potential}`), h('div', {className: 'label'}, 'POT'))
+    )
+  ));
+
+  // Awards
+  if (player.awards.length) {
+    const awardDiv = h('div', {className: 'flex-row mb-8'});
+    player.awards.forEach(a => {
+      const cls = a.award === 'MVP' ? 'badge-gold' : a.award === 'ROTY' ? 'badge-green' : 'badge-blue';
+      awardDiv.appendChild(h('span', {className: `badge ${cls}`}, `${a.year} ${a.award}`));
+    });
+    bio.appendChild(awardDiv);
+  }
+
+  // Ratings
+  bio.appendChild(h('h3', {className: 'mb-8'}, 'Ratings'));
+  for (const attr of ATTRIBUTES) {
+    const val = player.ratings[attr];
+    const bar = h('div', {className: 'rating-bar'},
+      h('div', {className: 'bar-label'}, ATTR_LABELS[attr]),
+      h('div', {className: 'bar-track'}, h('div', {className: 'bar-fill', style: {width: `${val}%`, background: ratingColor(val)}})),
+      h('div', {className: 'bar-value', style: {color: ratingColor(val)}}, `${val}`)
+    );
+    bio.appendChild(bar);
+  }
+  main.appendChild(bio);
+
+  // Stats
+  if (player.stats.gp > 0) {
+    const statsPanel = h('div', {className: 'panel'});
+    statsPanel.appendChild(h('h3', {className: 'mb-8'}, `${G.season} Season Stats`));
+    const grid = h('div', {className: 'grid-3'});
+    [["PPG", ppg(player).toFixed(1)], ["RPG", rpg(player).toFixed(1)], ["APG", apg(player).toFixed(1)],
+     ["SPG", spg(player).toFixed(1)], ["BPG", bpg(player).toFixed(1)], ["MPG", mpg(player).toFixed(1)]
+    ].forEach(([label, val]) => grid.appendChild(h('div', {className: 'stat-tile'}, h('div', {className: 'value'}, val), h('div', {className: 'label'}, label))));
+    statsPanel.appendChild(grid);
+    const splits = h('div', {className: 'grid-3', style: {marginTop: '8px'}});
+    [["FG%", fgPct(player).toFixed(1)], ["3PT%", tpPct(player).toFixed(1)], ["FT%", ftPct(player).toFixed(1)]
+    ].forEach(([label, val]) => splits.appendChild(h('div', {className: 'stat-tile'}, h('div', {className: 'value'}, val), h('div', {className: 'label'}, label))));
+    statsPanel.appendChild(splits);
+    main.appendChild(statsPanel);
+  }
+
+  // Contract
+  const contractPanel = h('div', {className: 'panel'});
+  contractPanel.appendChild(h('h3', {className: 'mb-8'}, 'Contract'));
+  contractPanel.appendChild(h('div', {style: {fontSize: '0.875rem'}}, `${fmtSalary(player.contract.salary)} / ${player.contract.years} year(s)`));
+  if (player.draftPick) contractPanel.appendChild(h('div', {className: 'text-muted', style: {fontSize: '0.8125rem', marginTop: '4px'}}, `Draft: ${player.draftYear} Round ${player.draftPick <= 30 ? 1 : 2}, Pick #${player.draftPick}`));
+  main.appendChild(contractPanel);
+
+  // Career
+  if (Object.keys(player.career).length) {
+    const careerPanel = h('div', {className: 'panel'});
+    careerPanel.appendChild(h('h3', {className: 'mb-8'}, 'Career History'));
+    const wrap = h('div', {className: 'table-wrap'});
+    const tbl = h('table', {});
+    tbl.appendChild(h('thead', {}, h('tr', {},
+      h('th', {}, 'Year'), h('th', {className:'text-right'}, 'GP'),
+      h('th', {className:'text-right'}, 'PPG'), h('th', {className:'text-right'}, 'RPG'),
+      h('th', {className:'text-right'}, 'APG'), h('th', {className:'text-right hide-mobile'}, 'FG%')
+    )));
+    const tbody = h('tbody', {});
+    Object.entries(player.career).sort(([a],[b]) => parseInt(b) - parseInt(a)).forEach(([year, s]) => {
+      tbody.appendChild(h('tr', {},
+        h('td', {}, year),
+        h('td', {className: 'text-right'}, `${s.gp}`),
+        h('td', {className: 'text-right'}, s.gp ? (s.pts/s.gp).toFixed(1) : '-'),
+        h('td', {className: 'text-right'}, s.gp ? (s.reb/s.gp).toFixed(1) : '-'),
+        h('td', {className: 'text-right'}, s.gp ? (s.ast/s.gp).toFixed(1) : '-'),
+        h('td', {className: 'text-right hide-mobile'}, s.fga ? (s.fgm/s.fga*100).toFixed(1) : '-')
+      ));
+    });
+    tbl.appendChild(tbody);
+    wrap.appendChild(tbl);
+    careerPanel.appendChild(wrap);
+    main.appendChild(careerPanel);
+  }
+
+  // Back button
+  main.appendChild(h('div', {style: {textAlign: 'center', marginTop: '8px'}},
+    h('button', {className: 'btn-secondary', onclick: () => { currentView = "roster"; render(); }}, 'Back')
+  ));
+}
+
+// ── HOT RELOAD STATE ─────────────────────────────────────────────
+if (window.claude?.hot) {
+  window.claude.hot.snapshot(() => ({G, currentView, viewState, _nextId}));
+  window.claude.hot.ready((data) => {
+    if (data.G) { G = data.G; currentView = data.currentView || "dashboard"; viewState = data.viewState || {}; _nextId = data._nextId || 1; }
+    render();
+  });
+} else {
+  render();
+}
+</script>
+</body>
+</html>
