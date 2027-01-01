@@ -906,7 +906,7 @@ function newGame(seed) {
   return {
     teams, freeAgents, season: 2026, userTeamId: null,
     phase: "preseason", // preseason, regular_season, playoffs, draft, free_agency
-    history: [], schedule: [], scheduleIdx: 0, playoffBracket: null,
+    history: [], schedule: [], scheduleIdx: 0, boxScores: [], playoffBracket: null,
     draftClass: null, draftOrder: null, draftPick: 0, lotteryResults: null,
     seasonAwards: null, rngState: seed, messages: []
   };
@@ -1018,6 +1018,20 @@ function simGames(maxDays) {
     if (result.homeScore > result.awayScore) { home.wins++; away.losses++; } else { away.wins++; home.losses++; }
     for (const [pid, gs] of Object.entries(result.homeStats)) { const p = home.roster.find(pl => pl.id == pid); if (p) accumulateStats(p, gs); }
     for (const [pid, gs] of Object.entries(result.awayStats)) { const p = away.roster.find(pl => pl.id == pid); if (p) accumulateStats(p, gs); }
+    if (game.homeId === G.userTeamId || game.awayId === G.userTeamId) {
+      G.boxScores.push({
+        homeId: game.homeId, awayId: game.awayId,
+        homeScore: result.homeScore, awayScore: result.awayScore, ot: result.ot, day: game.day,
+        home: Object.entries(result.homeStats).map(([pid, s]) => {
+          const p = getTeam(game.homeId).roster.find(pl => pl.id == pid);
+          return {name: p ? playerName(p) : '?', pos: p ? p.pos : '?', id: Number(pid), ...s};
+        }).filter(s => s.min > 0).sort((a, b) => b.min - a.min),
+        away: Object.entries(result.awayStats).map(([pid, s]) => {
+          const p = getTeam(game.awayId).roster.find(pl => pl.id == pid);
+          return {name: p ? playerName(p) : '?', pos: p ? p.pos : '?', id: Number(pid), ...s};
+        }).filter(s => s.min > 0).sort((a, b) => b.min - a.min)
+      });
+    }
     gamesSimmed++;
   }
   if (G.scheduleIdx >= G.schedule.length) {
@@ -1053,8 +1067,19 @@ function simMonth() {
 
     if (game.homeId === G.userTeamId || game.awayId === G.userTeamId) {
       const isHome = game.homeId === G.userTeamId;
-      const ut = userTeam();
       userGames.push(`${isHome ? 'vs' : '@'} ${getTeam(isHome ? game.awayId : game.homeId).abbr}: ${isHome ? result.homeScore : result.awayScore}-${isHome ? result.awayScore : result.homeScore} ${(isHome ? result.homeScore > result.awayScore : result.awayScore > result.homeScore) ? 'W' : 'L'}`);
+      G.boxScores.push({
+        homeId: game.homeId, awayId: game.awayId,
+        homeScore: result.homeScore, awayScore: result.awayScore, ot: result.ot, day: game.day,
+        home: Object.entries(result.homeStats).map(([pid, s]) => {
+          const p = getTeam(game.homeId).roster.find(pl => pl.id == pid);
+          return {name: p ? playerName(p) : '?', pos: p ? p.pos : '?', id: Number(pid), ...s};
+        }).filter(s => s.min > 0).sort((a, b) => b.min - a.min),
+        away: Object.entries(result.awayStats).map(([pid, s]) => {
+          const p = getTeam(game.awayId).roster.find(pl => pl.id == pid);
+          return {name: p ? playerName(p) : '?', pos: p ? p.pos : '?', id: Number(pid), ...s};
+        }).filter(s => s.min > 0).sort((a, b) => b.min - a.min)
+      });
     }
     gamesSimmed++;
   }
@@ -1080,6 +1105,20 @@ function simRestOfSeason() {
     if (result.homeScore > result.awayScore) { home.wins++; away.losses++; } else { away.wins++; home.losses++; }
     for (const [pid, gs] of Object.entries(result.homeStats)) { const p = home.roster.find(pl => pl.id == pid); if (p) accumulateStats(p, gs); }
     for (const [pid, gs] of Object.entries(result.awayStats)) { const p = away.roster.find(pl => pl.id == pid); if (p) accumulateStats(p, gs); }
+    if (game.homeId === G.userTeamId || game.awayId === G.userTeamId) {
+      G.boxScores.push({
+        homeId: game.homeId, awayId: game.awayId,
+        homeScore: result.homeScore, awayScore: result.awayScore, ot: result.ot, day: game.day,
+        home: Object.entries(result.homeStats).map(([pid, s]) => {
+          const p = getTeam(game.homeId).roster.find(pl => pl.id == pid);
+          return {name: p ? playerName(p) : '?', pos: p ? p.pos : '?', id: Number(pid), ...s};
+        }).filter(s => s.min > 0).sort((a, b) => b.min - a.min),
+        away: Object.entries(result.awayStats).map(([pid, s]) => {
+          const p = getTeam(game.awayId).roster.find(pl => pl.id == pid);
+          return {name: p ? playerName(p) : '?', pos: p ? p.pos : '?', id: Number(pid), ...s};
+        }).filter(s => s.min > 0).sort((a, b) => b.min - a.min)
+      });
+    }
   }
   computeAwards();
   G.phase = "playoffs";
@@ -1165,6 +1204,22 @@ function simPlayoffRound() {
       // Accumulate stats
       for (const [pid, gs] of Object.entries(result.homeStats)) { const p = home.roster.find(pl => pl.id == pid); if (p) accumulateStats(p, gs); }
       for (const [pid, gs] of Object.entries(result.awayStats)) { const p = away.roster.find(pl => pl.id == pid); if (p) accumulateStats(p, gs); }
+
+      if (home.id === G.userTeamId || away.id === G.userTeamId) {
+        G.boxScores.push({
+          homeId: home.id, awayId: away.id, playoff: true,
+          homeScore: result.homeScore, awayScore: result.awayScore, ot: result.ot,
+          seriesLabel: `Rd ${bracket.currentRound + 1}`,
+          home: Object.entries(result.homeStats).map(([pid, s]) => {
+            const p = home.roster.find(pl => pl.id == pid);
+            return {name: p ? playerName(p) : '?', pos: p ? p.pos : '?', id: Number(pid), ...s};
+          }).filter(s => s.min > 0).sort((a, b) => b.min - a.min),
+          away: Object.entries(result.awayStats).map(([pid, s]) => {
+            const p = away.roster.find(pl => pl.id == pid);
+            return {name: p ? playerName(p) : '?', pos: p ? p.pos : '?', id: Number(pid), ...s};
+          }).filter(s => s.min > 0).sort((a, b) => b.min - a.min)
+        });
+      }
 
       if (result.homeScore > result.awayScore) {
         if (home.id === s.highId) s.highWins++; else s.lowWins++;
@@ -1279,6 +1334,7 @@ function goToOffseason() {
 
   // Reset records
   G.teams.forEach(t => { t.wins = 0; t.losses = 0; });
+  G.boxScores = [];
   G.season++;
 
   // Setup draft
@@ -1583,7 +1639,7 @@ function render() {
 
   // Nav
   const tabs = [
-    ["dashboard", "Dashboard"], ["roster", "Roster"], ["standings", "Standings"],
+    ["dashboard", "Dashboard"], ["roster", "Roster"], ["schedule", "Schedule"], ["standings", "Standings"],
     ["leaders", "Leaders"], ["free_agents", "Free Agents"], ["trade", "Trade"],
     ["history", "History"]
   ];
@@ -1604,6 +1660,8 @@ function render() {
   switch (currentView) {
     case "dashboard": renderDashboard(main); break;
     case "roster": renderRoster(main); break;
+    case "schedule": renderSchedule(main); break;
+    case "box_score": renderBoxScore(main); break;
     case "standings": renderStandings(main); break;
     case "leaders": renderLeaders(main); break;
     case "free_agents": renderFreeAgents(main); break;
@@ -1655,7 +1713,7 @@ function render() {
 
 // ── TEAM SELECT ──────────────────────────────────────────────────
 function renderTeamSelect(app) {
-  const wrap = h('div', {style: {maxWidth: '700px', margin: '0 auto', padding: '24px 16px'}});
+  const wrap = h('div', {style: {maxWidth: '700px', margin: '0 auto', padding: '24px 16px', overflowY: 'auto', flex: '1'}});
   wrap.appendChild(h('h1', {style: {fontSize: '1.5rem', fontWeight: '900', marginBottom: '4px', textAlign: 'center'}}, 'Basketball Franchise Manager'));
   wrap.appendChild(h('p', {className: 'text-muted', style: {textAlign: 'center', marginBottom: '24px', fontSize: '0.8125rem'}}, 'Choose your team and build a dynasty'));
 
@@ -2131,6 +2189,143 @@ function renderPlayoffs(main) {
     });
     main.appendChild(panel);
   });
+}
+
+// ── SCHEDULE / BOX SCORES ────────────────────────────────────────
+function renderSchedule(main) {
+  const ut = userTeam();
+  const panel = h('div', {className: 'panel'});
+  panel.appendChild(h('h2', {}, `${ut.city} ${ut.name} Game Log`));
+
+  if (G.boxScores.length === 0) {
+    panel.appendChild(h('p', {className: 'text-muted'}, 'No games played yet. Simulate some games first.'));
+    main.appendChild(panel);
+    return;
+  }
+
+  const tbl = h('table');
+  const thead = h('thead');
+  const hr = h('tr');
+  ['#', 'Matchup', 'Result', 'Score'].forEach((col, i) => {
+    const th = h('th', {}, col);
+    if (i === 0) th.style.width = '32px';
+    hr.appendChild(th);
+  });
+  thead.appendChild(hr);
+  tbl.appendChild(thead);
+
+  const tbody = h('tbody');
+  G.boxScores.forEach((box, idx) => {
+    const isHome = box.homeId === G.userTeamId;
+    const opp = getTeam(isHome ? box.awayId : box.homeId);
+    const userScore = isHome ? box.homeScore : box.awayScore;
+    const oppScore = isHome ? box.awayScore : box.homeScore;
+    const won = userScore > oppScore;
+    const prefix = box.playoff ? `[${box.seriesLabel}] ` : '';
+
+    const tr = h('tr', {style: 'cursor:pointer'});
+    tr.onclick = () => { selectedBoxScore = idx; currentView = 'box_score'; render(); };
+
+    tr.appendChild(h('td', {}, `${idx + 1}`));
+    tr.appendChild(h('td', {}, `${prefix}${isHome ? 'vs' : '@'} ${opp.city} ${opp.name}`));
+
+    const resultTd = h('td');
+    const badge = h('span', {
+      style: `display:inline-block;width:18px;height:18px;border-radius:4px;text-align:center;line-height:18px;font-weight:700;font-size:0.7rem;color:#fff;background:${won ? 'var(--accent)' : '#e74c3c'};margin-right:4px`
+    }, won ? 'W' : 'L');
+    resultTd.appendChild(badge);
+    tr.appendChild(resultTd);
+
+    tr.appendChild(h('td', {}, `${userScore}-${oppScore}${box.ot ? ' OT' : ''}`));
+    tbody.appendChild(tr);
+  });
+
+  tbl.appendChild(tbody);
+  panel.appendChild(tbl);
+  main.appendChild(panel);
+}
+
+let selectedBoxScore = 0;
+
+function renderBoxScore(main) {
+  const box = G.boxScores[selectedBoxScore];
+  if (!box) { currentView = 'schedule'; render(); return; }
+
+  const homeTeam = getTeam(box.homeId);
+  const awayTeam = getTeam(box.awayId);
+
+  const backBtn = h('button', {className: 'btn', style: 'margin-bottom:12px'}, 'Back to Schedule');
+  backBtn.onclick = () => { currentView = 'schedule'; render(); };
+  main.appendChild(backBtn);
+
+  const header = h('div', {className: 'panel', style: 'text-align:center;margin-bottom:12px'});
+  const scoreLine = h('h2', {style: 'margin:0'});
+  const homeWon = box.homeScore > box.awayScore;
+  scoreLine.innerHTML = `${homeWon ? '<strong>' : ''}${homeTeam.city} ${homeTeam.name} ${box.homeScore}${homeWon ? '</strong>' : ''} — ${!homeWon ? '<strong>' : ''}${box.awayScore} ${awayTeam.city} ${awayTeam.name}${!homeWon ? '</strong>' : ''}`;
+  header.appendChild(scoreLine);
+  if (box.ot) header.appendChild(h('div', {className: 'text-muted', style: 'font-size:0.8rem'}, 'Overtime'));
+  if (box.playoff) header.appendChild(h('div', {className: 'text-muted', style: 'font-size:0.8rem'}, box.seriesLabel));
+  main.appendChild(header);
+
+  function makeBoxTable(label, players, teamObj) {
+    const panel = h('div', {className: 'panel', style: 'margin-bottom:12px'});
+    panel.appendChild(h('h3', {style: 'margin:0 0 8px 0'}, `${teamObj.city} ${teamObj.name}`));
+
+    const scrollWrap = h('div', {style: 'overflow-x:auto;-webkit-overflow-scrolling:touch'});
+    const tbl = h('table', {style: 'min-width:600px'});
+    const thead = h('thead');
+    const hr = h('tr');
+    ['Player', 'Pos', 'MIN', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'TOV', 'FG', '3P', 'FT'].forEach((col, i) => {
+      const th = h('th', {}, col);
+      if (i >= 4 && i <= 8) th.classList.add('hide-mobile');
+      hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    tbl.appendChild(thead);
+
+    const tbody = h('tbody');
+    let totals = {min:0,pts:0,reb:0,ast:0,stl:0,blk:0,tov:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0};
+    players.forEach(p => {
+      const tr = h('tr');
+      tr.appendChild(h('td', {style: 'white-space:nowrap'}, p.name));
+      tr.appendChild(h('td', {}, p.pos));
+      tr.appendChild(h('td', {}, `${Math.round(p.min * 10) / 10}`));
+      tr.appendChild(h('td', {style: 'font-weight:600'}, `${p.pts}`));
+      const rebTd = h('td', {}, `${p.reb}`); rebTd.classList.add('hide-mobile'); tr.appendChild(rebTd);
+      const astTd = h('td', {}, `${p.ast}`); astTd.classList.add('hide-mobile'); tr.appendChild(astTd);
+      const stlTd = h('td', {}, `${p.stl}`); stlTd.classList.add('hide-mobile'); tr.appendChild(stlTd);
+      const blkTd = h('td', {}, `${p.blk}`); blkTd.classList.add('hide-mobile'); tr.appendChild(blkTd);
+      const tovTd = h('td', {}, `${p.tov}`); tovTd.classList.add('hide-mobile'); tr.appendChild(tovTd);
+      tr.appendChild(h('td', {}, `${p.fgm}-${p.fga}`));
+      tr.appendChild(h('td', {}, `${p.tpm}-${p.tpa}`));
+      tr.appendChild(h('td', {}, `${p.ftm}-${p.fta}`));
+      tbody.appendChild(tr);
+      for (const k of Object.keys(totals)) totals[k] += (p[k] || 0);
+    });
+
+    const totalRow = h('tr', {style: 'font-weight:700;border-top:2px solid var(--border)'});
+    totalRow.appendChild(h('td', {}, 'Total'));
+    totalRow.appendChild(h('td', {}));
+    totalRow.appendChild(h('td', {}, `${Math.round(totals.min)}`));
+    totalRow.appendChild(h('td', {}, `${totals.pts}`));
+    const trebTd = h('td', {}, `${totals.reb}`); trebTd.classList.add('hide-mobile'); totalRow.appendChild(trebTd);
+    const tastTd = h('td', {}, `${totals.ast}`); tastTd.classList.add('hide-mobile'); totalRow.appendChild(tastTd);
+    const tstlTd = h('td', {}, `${totals.stl}`); tstlTd.classList.add('hide-mobile'); totalRow.appendChild(tstlTd);
+    const tblkTd = h('td', {}, `${totals.blk}`); tblkTd.classList.add('hide-mobile'); totalRow.appendChild(tblkTd);
+    const ttovTd = h('td', {}, `${totals.tov}`); ttovTd.classList.add('hide-mobile'); totalRow.appendChild(ttovTd);
+    totalRow.appendChild(h('td', {}, `${totals.fgm}-${totals.fga}`));
+    totalRow.appendChild(h('td', {}, `${totals.tpm}-${totals.tpa}`));
+    totalRow.appendChild(h('td', {}, `${totals.ftm}-${totals.fta}`));
+    tbody.appendChild(totalRow);
+
+    tbl.appendChild(tbody);
+    scrollWrap.appendChild(tbl);
+    panel.appendChild(scrollWrap);
+    return panel;
+  }
+
+  main.appendChild(makeBoxTable('Home', box.home, homeTeam));
+  main.appendChild(makeBoxTable('Away', box.away, awayTeam));
 }
 
 // ── HISTORY ──────────────────────────────────────────────────────
