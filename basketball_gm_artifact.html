@@ -1857,6 +1857,7 @@ function renderRoster(main) {
       h('td', {className: 'text-right'}, fmtSalary(p.contract.salary)),
       h('td', {className: 'text-right text-muted hide-mobile'}, `${p.contract.years}`),
       h('td', {}, h('button', {className: 'btn-danger btn-sm', onclick: () => {
+        if (!confirm(`Cut ${playerName(p)}? This cannot be undone.`)) return;
         const msg = releasePlayer(p.id);
         showToast(msg); render();
       }}, 'Cut'))
