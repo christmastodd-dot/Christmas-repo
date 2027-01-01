@@ -1,66 +1,33 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Pizza Empire</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<title>Pizza Empire</title>
+<meta name="claude:search" content="Pizza Empire is a playable pizza business tycoon game in the spirit of 1990s restaurant sims. The player opens shops on an illustrated city map, furnishes them, hires staff, designs pizzas by placing toppings, and outcompetes or sabotages three rival chains from a back room. Bright tomato red and pizzeria tile look, portrait phone layout.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#c8281e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M1 6Q12-1 23 6L12 24z' fill='%23ffc93c'/%3E%3Cg fill='%23c8281e'%3E%3Ccircle cx='8' cy='9' r='2'/%3E%3Ccircle cx='15' cy='9' r='2'/%3E%3Ccircle cx='12' cy='15' r='2'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="app">
-
-    <!-- SPLASH -->
-    <div id="splash">
-      <div class="splash-pizza">🍕</div>
-      <h1 class="splash-title">PIZZA EMPIRE</h1>
-      <p class="splash-sub">Build it. Own it. Bury the competition.</p>
-      <button class="btn btn-primary btn-block" id="start-btn">NEW GAME</button>
+<div id="app">
+  <header>
+    <div class="purse"><b data-l="cash"></b><span data-l="clock"></span></div>
+    <div class="speed" role="group" aria-label="Game speed">
+      <button data-a="speed|0" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+      <button data-a="speed|1" aria-label="Normal speed"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button>
+      <button data-a="speed|3" aria-label="Fast"><svg viewBox="0 0 24 24"><path d="M3 4l9 8-9 8zM12 4l9 8-9 8z"/></svg></button>
     </div>
-
-    <!-- GAME (hidden until started) -->
-    <div id="game" style="display:none; height:100%; display:none; flex-direction:column;">
-
-      <header id="hdr">
-        <div>
-          <div id="hdr-cash">$100,000</div>
-          <div id="hdr-date" class="hdr-sub">Day 1 · Month 1 · Year 1</div>
-        </div>
-        <div id="hdr-right">
-          <div id="hdr-heat" class="heat-pill">🌡 0%</div>
-        </div>
-      </header>
-
-      <main id="main"></main>
-
-      <nav id="nav">
-        <button class="nav-btn active" data-screen="city">
-          <span class="nav-icon">🏙️</span>
-          <span class="nav-label">City</span>
-        </button>
-        <button class="nav-btn" data-screen="kitchen">
-          <span class="nav-icon">🍳</span>
-          <span class="nav-label">Kitchen</span>
-          <span class="nav-dot" id="dot-kitchen" style="display:none"></span>
-        </button>
-        <button class="nav-btn" data-screen="lab">
-          <span class="nav-icon">🍕</span>
-          <span class="nav-label">Lab</span>
-        </button>
-        <button class="nav-btn" data-screen="crime">
-          <span class="nav-icon">🔪</span>
-          <span class="nav-label">Crime</span>
-          <span class="nav-dot" id="dot-crime" style="display:none"></span>
-        </button>
-      </nav>
-
-    </div>
-
-    <div id="toast-area"></div>
-  </div>
-
-  <script src="js/data.js"></script>
-  <script src="js/state.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/main.js"></script>
+  </header>
+  <main id="main" tabindex="-1"></main>
+  <nav id="nav" aria-label="Screens"></nav>
+  <div id="toasts" aria-live="polite"></div>
+</div>
+<div id="sheet" hidden></div>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/art.js"></script>
+<script src="js/ui.js"></script>
 </body>
 </html>

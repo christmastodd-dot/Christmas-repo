@@ -1,5 +1,9 @@
+# Render Blueprint (New > Blueprint). If you use New > Static Site instead, Render
+# ignores this file: set Publish Directory to "pizza-empire" by hand.
 services:
   - type: web
     name: pizza-empire
-    env: static
-    staticPublishPath: pizza-empire
+    runtime: static
+    branch: claude/pizza-tycoon-mobile-game-k6u7x
+    buildCommand: ""
+    staticPublishPath: ./pizza-empire
