@@ -1670,6 +1670,7 @@ function render() {
     case "playoffs": renderPlayoffs(main); break;
     case "history": renderHistory(main); break;
     case "player": renderPlayer(main); break;
+    case "compare": renderCompare(main); break;
     case "lottery": renderLottery(main); break;
   }
 
@@ -2447,9 +2448,189 @@ function renderPlayer(main) {
     main.appendChild(careerPanel);
   }
 
-  // Back button
-  main.appendChild(h('div', {style: {textAlign: 'center', marginTop: '8px'}},
-    h('button', {className: 'btn-secondary', onclick: () => { currentView = "roster"; render(); }}, 'Back')
+  // Back / Compare buttons
+  main.appendChild(h('div', {style: {textAlign: 'center', marginTop: '8px', display: 'flex', justifyContent: 'center', gap: '8px'}},
+    h('button', {className: 'btn-secondary', onclick: () => { currentView = "roster"; render(); }}, 'Back'),
+    h('button', {className: 'btn-primary btn-sm', onclick: () => { viewState = {compareA: pid}; currentView = "compare"; render(); }}, 'Compare')
+  ));
+}
+
+// ── PLAYER COMPARISON ────────────────────────────────────────────
+function renderCompare(main) {
+  const allPlayers = G.teams.flatMap(t => t.roster.map(p => ({...p, _team: t}))).sort((a, b) => playerOvr(b) - playerOvr(a));
+  const fa = G.freeAgents.map(p => ({...p, _team: null}));
+  const everyone = [...allPlayers, ...fa];
+
+  function findPlayer(id) {
+    if (!id) return null;
+    for (const t of G.teams) { const p = t.roster.find(pl => pl.id === id); if (p) return {...p, _team: t}; }
+    const f = G.freeAgents.find(p => p.id === id); if (f) return {...f, _team: null};
+    return null;
+  }
+
+  const pA = findPlayer(viewState.compareA);
+  const pB = findPlayer(viewState.compareB);
+
+  function makeSelect(current, key) {
+    const sel = h('select', {style: {width: '100%', marginBottom: '8px'}, onchange: (e) => { viewState[key] = parseInt(e.target.value) || null; render(); }});
+    sel.appendChild(h('option', {value: ''}, '-- Select Player --'));
+    const teams = [...new Set(allPlayers.map(p => p._team.id))];
+    teams.forEach(tid => {
+      const t = getTeam(tid);
+      const grp = h('optgroup', {label: `${t.city} ${t.name}`});
+      allPlayers.filter(p => p._team.id === tid).sort((a,b) => playerOvr(b) - playerOvr(a)).forEach(p => {
+        const opt = h('option', {value: p.id}, `${playerName(p)} (${p.pos}, ${playerOvr(p)} OVR)`);
+        if (current && p.id === current) opt.selected = true;
+        grp.appendChild(opt);
+      });
+      sel.appendChild(grp);
+    });
+    if (fa.length) {
+      const faGrp = h('optgroup', {label: 'Free Agents'});
+      fa.forEach(p => {
+        const opt = h('option', {value: p.id}, `${playerName(p)} (${p.pos}, ${playerOvr(p)} OVR)`);
+        if (current && p.id === current) opt.selected = true;
+        faGrp.appendChild(opt);
+      });
+      sel.appendChild(faGrp);
+    }
+    return sel;
+  }
+
+  // Header
+  const header = h('div', {className: 'panel'});
+  header.appendChild(h('h2', {className: 'mb-8'}, 'Player Comparison'));
+  const selRow = h('div', {className: 'grid-2', style: {gap: '12px'}});
+  selRow.appendChild(h('div', {}, h('label', {className: 'text-muted', style: {fontSize: '0.6875rem', fontWeight: '600', display: 'block', marginBottom: '4px'}}, 'PLAYER A'), makeSelect(viewState.compareA, 'compareA')));
+  selRow.appendChild(h('div', {}, h('label', {className: 'text-muted', style: {fontSize: '0.6875rem', fontWeight: '600', display: 'block', marginBottom: '4px'}}, 'PLAYER B'), makeSelect(viewState.compareB, 'compareB')));
+  header.appendChild(selRow);
+  main.appendChild(header);
+
+  if (!pA || !pB) {
+    main.appendChild(h('div', {className: 'panel', style: {textAlign: 'center'}}, h('p', {className: 'text-muted'}, 'Select two players to compare.')));
+    return;
+  }
+
+  const ovrA = playerOvr(pA), ovrB = playerOvr(pB);
+
+  function better(a, b, higher) { return higher ? (a > b ? 'var(--green)' : a < b ? 'var(--red)' : 'var(--text-1)') : (a < b ? 'var(--green)' : a > b ? 'var(--red)' : 'var(--text-1)'); }
+
+  // Bio comparison
+  const bio = h('div', {className: 'panel'});
+  const bioGrid = h('div', {style: {display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: '4px 12px', alignItems: 'center'}});
+  function bioRow(labelText, valA, valB, colorA, colorB) {
+    bioGrid.appendChild(h('div', {style: {textAlign: 'right', fontWeight: '700', fontSize: '0.9375rem', color: colorA || 'var(--text-0)'}}, valA));
+    bioGrid.appendChild(h('div', {style: {textAlign: 'center', fontSize: '0.6875rem', color: 'var(--text-2)', fontWeight: '600', minWidth: '70px'}}, labelText));
+    bioGrid.appendChild(h('div', {style: {fontWeight: '700', fontSize: '0.9375rem', color: colorB || 'var(--text-0)'}}, valB));
+  }
+  bioRow(playerName(pA), '', '', 'transparent', 'transparent');
+  const nameRow = h('div', {style: {display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: '4px 12px', marginBottom: '12px'}});
+  nameRow.appendChild(h('div', {style: {textAlign: 'right'}},
+    h('span', {className: 'clickable', style: {fontWeight: '800', fontSize: '1.0625rem'}, onclick: () => showPlayer(pA.id)}, playerName(pA)),
+    h('div', {className: 'text-muted', style: {fontSize: '0.75rem'}}, `${pA.pos} | ${pA._team ? pA._team.abbr : 'FA'} | Age ${pA.age}`)
+  ));
+  nameRow.appendChild(h('div', {style: {textAlign: 'center', fontSize: '0.75rem', color: 'var(--text-2)', fontWeight: '700', alignSelf: 'center'}}, 'VS'));
+  nameRow.appendChild(h('div', {},
+    h('span', {className: 'clickable', style: {fontWeight: '800', fontSize: '1.0625rem'}, onclick: () => showPlayer(pB.id)}, playerName(pB)),
+    h('div', {className: 'text-muted', style: {fontSize: '0.75rem'}}, `${pB.pos} | ${pB._team ? pB._team.abbr : 'FA'} | Age ${pB.age}`)
+  ));
+  bio.appendChild(nameRow);
+
+  const tileRow = h('div', {style: {display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: '4px 12px', marginBottom: '8px'}});
+  function tilePair(label, valA, valB, higherBetter) {
+    const cA = better(valA, valB, higherBetter), cB = better(valB, valA, higherBetter);
+    tileRow.appendChild(h('div', {className: 'stat-tile', style: {textAlign: 'right'}}, h('div', {className: 'value', style: {color: cA}}, `${valA}`), h('div', {className: 'label'}, '')));
+    tileRow.appendChild(h('div', {style: {display: 'flex', alignItems: 'center', justifyContent: 'center'}}, h('span', {className: 'text-muted', style: {fontSize: '0.6875rem', fontWeight: '600'}}, label)));
+    tileRow.appendChild(h('div', {className: 'stat-tile'}, h('div', {className: 'value', style: {color: cB}}, `${valB}`), h('div', {className: 'label'}, '')));
+  }
+  tilePair('OVR', ovrA, ovrB, true);
+  tilePair('POT', pA.potential, pB.potential, true);
+  tilePair('AGE', pA.age, pB.age, false);
+  bio.appendChild(tileRow);
+  main.appendChild(bio);
+
+  // Ratings comparison - dual bar chart
+  const ratingsPanel = h('div', {className: 'panel'});
+  ratingsPanel.appendChild(h('h3', {className: 'mb-8'}, 'Ratings'));
+  for (const attr of ATTRIBUTES) {
+    const vA = pA.ratings[attr], vB = pB.ratings[attr];
+    const cA = better(vA, vB, true), cB = better(vB, vA, true);
+    const row = h('div', {style: {display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: '4px 8px', alignItems: 'center', marginBottom: '6px'}});
+    // Left bar (right-aligned, grows left)
+    row.appendChild(h('div', {style: {display: 'flex', alignItems: 'center', gap: '4px', justifyContent: 'flex-end'}},
+      h('span', {style: {fontWeight: '700', fontFamily: "'JetBrains Mono',monospace", fontSize: '0.6875rem', color: cA, minWidth: '24px', textAlign: 'right'}}, `${vA}`),
+      h('div', {style: {flex: 1, maxWidth: '120px', height: '6px', background: 'var(--surface-3)', borderRadius: '3px', overflow: 'hidden', direction: 'rtl'}},
+        h('div', {style: {width: `${vA}%`, height: '100%', borderRadius: '3px', background: ratingColor(vA)}}))
+    ));
+    // Label
+    row.appendChild(h('div', {style: {textAlign: 'center', fontSize: '0.625rem', color: 'var(--text-2)', fontWeight: '600', minWidth: '60px', lineHeight: '1.1'}}, ATTR_LABELS[attr]));
+    // Right bar
+    row.appendChild(h('div', {style: {display: 'flex', alignItems: 'center', gap: '4px'}},
+      h('div', {style: {flex: 1, maxWidth: '120px', height: '6px', background: 'var(--surface-3)', borderRadius: '3px', overflow: 'hidden'}},
+        h('div', {style: {width: `${vB}%`, height: '100%', borderRadius: '3px', background: ratingColor(vB)}})),
+      h('span', {style: {fontWeight: '700', fontFamily: "'JetBrains Mono',monospace", fontSize: '0.6875rem', color: cB, minWidth: '24px'}}, `${vB}`)
+    ));
+    ratingsPanel.appendChild(row);
+  }
+  main.appendChild(ratingsPanel);
+
+  // Stats comparison
+  if (pA.stats.gp > 0 || pB.stats.gp > 0) {
+    const statsPanel = h('div', {className: 'panel'});
+    statsPanel.appendChild(h('h3', {className: 'mb-8'}, 'Season Stats'));
+    const wrap = h('div', {className: 'table-wrap'});
+    const tbl = h('table', {});
+    tbl.appendChild(h('thead', {}, h('tr', {},
+      h('th', {className: 'text-right'}, playerName(pA).split(' ').pop()),
+      h('th', {style: {textAlign: 'center'}}, 'Stat'),
+      h('th', {}, playerName(pB).split(' ').pop())
+    )));
+    const tbody = h('tbody', {});
+    function statRow(label, valA, valB, higherBetter) {
+      const sA = typeof valA === 'number' ? valA.toFixed(1) : valA;
+      const sB = typeof valB === 'number' ? valB.toFixed(1) : valB;
+      const cA = typeof valA === 'number' ? better(valA, valB, higherBetter) : 'var(--text-1)';
+      const cB = typeof valB === 'number' ? better(valB, valA, higherBetter) : 'var(--text-1)';
+      tbody.appendChild(h('tr', {},
+        h('td', {className: 'text-right', style: {fontWeight: '700', color: cA}}, sA),
+        h('td', {style: {textAlign: 'center', color: 'var(--text-2)', fontWeight: '600', fontSize: '0.75rem'}}, label),
+        h('td', {style: {fontWeight: '700', color: cB}}, sB)
+      ));
+    }
+    statRow('PPG', pA.stats.gp ? ppg(pA) : 0, pB.stats.gp ? ppg(pB) : 0, true);
+    statRow('RPG', pA.stats.gp ? rpg(pA) : 0, pB.stats.gp ? rpg(pB) : 0, true);
+    statRow('APG', pA.stats.gp ? apg(pA) : 0, pB.stats.gp ? apg(pB) : 0, true);
+    statRow('SPG', pA.stats.gp ? spg(pA) : 0, pB.stats.gp ? spg(pB) : 0, true);
+    statRow('BPG', pA.stats.gp ? bpg(pA) : 0, pB.stats.gp ? bpg(pB) : 0, true);
+    statRow('MPG', pA.stats.gp ? mpg(pA) : 0, pB.stats.gp ? mpg(pB) : 0, true);
+    statRow('FG%', pA.stats.fga ? fgPct(pA) : 0, pB.stats.fga ? fgPct(pB) : 0, true);
+    statRow('3PT%', pA.stats.tpa ? tpPct(pA) : 0, pB.stats.tpa ? tpPct(pB) : 0, true);
+    statRow('FT%', pA.stats.fta ? ftPct(pA) : 0, pB.stats.fta ? ftPct(pB) : 0, true);
+    statRow('GP', pA.stats.gp, pB.stats.gp, true);
+    tbl.appendChild(tbody);
+    wrap.appendChild(tbl);
+    statsPanel.appendChild(wrap);
+    main.appendChild(statsPanel);
+  }
+
+  // Contract comparison
+  const contractPanel = h('div', {className: 'panel'});
+  contractPanel.appendChild(h('h3', {className: 'mb-8'}, 'Contract'));
+  const cGrid = h('div', {style: {display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: '4px 12px', alignItems: 'center'}});
+  const salA = pA.contract.salary, salB = pB.contract.salary;
+  cGrid.appendChild(h('div', {style: {textAlign: 'right', fontWeight: '700', color: better(salA, salB, false)}}, fmtSalary(salA)));
+  cGrid.appendChild(h('div', {style: {textAlign: 'center', fontSize: '0.6875rem', color: 'var(--text-2)', fontWeight: '600'}}, 'SALARY'));
+  cGrid.appendChild(h('div', {style: {fontWeight: '700', color: better(salB, salA, false)}}, fmtSalary(salB)));
+  cGrid.appendChild(h('div', {style: {textAlign: 'right', fontWeight: '700'}}, `${pA.contract.years} yr`));
+  cGrid.appendChild(h('div', {style: {textAlign: 'center', fontSize: '0.6875rem', color: 'var(--text-2)', fontWeight: '600'}}, 'YEARS'));
+  cGrid.appendChild(h('div', {style: {fontWeight: '700'}}, `${pB.contract.years} yr`));
+  contractPanel.appendChild(cGrid);
+  main.appendChild(contractPanel);
+
+  // Swap / Back buttons
+  main.appendChild(h('div', {style: {textAlign: 'center', marginTop: '8px', display: 'flex', justifyContent: 'center', gap: '8px'}},
+    h('button', {className: 'btn-secondary btn-sm', onclick: () => { const tmp = viewState.compareA; viewState.compareA = viewState.compareB; viewState.compareB = tmp; render(); }}, 'Swap'),
+    h('button', {className: 'btn-secondary btn-sm', onclick: () => { currentView = "roster"; render(); }}, 'Back')
   ));
 }
 
