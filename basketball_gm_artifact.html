@@ -515,6 +515,25 @@ function showToast(msg) {
   document.body.appendChild(t);
   setTimeout(() => t.remove(), 2500);
 }
+function confirmDialog(title, message, confirmLabel, onConfirm) {
+  const opener = document.activeElement;
+  const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); opener?.focus(); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  const cancelBtn = h('button', {className: 'btn-secondary', onclick: close}, 'Cancel');
+  const overlay = h('div', {className: 'modal-overlay', onclick: (e) => { if (e.target === overlay) close(); }},
+    h('div', {className: 'modal', style: {maxWidth: '380px'}},
+      h('h2', {}, title),
+      h('p', {style: {fontSize: '0.875rem', marginBottom: '20px'}}, message),
+      h('div', {style: {display: 'flex', justifyContent: 'flex-end', gap: '8px'}},
+        cancelBtn,
+        h('button', {className: 'btn-danger', onclick: () => { close(); onConfirm(); }}, confirmLabel)
+      )
+    )
+  );
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(overlay);
+  cancelBtn.focus();
+}
 let _nextId = 1;
 
 // ═══════════════════════════════════════════════════════════════════
@@ -1699,7 +1718,7 @@ function render() {
     actionBar.appendChild(h('button', {className: 'btn-primary', onclick: () => { startNewSeason(); currentView = "dashboard"; render(); }}, 'Start Season'));
   }
   actionBar.appendChild(h('button', {className: 'btn-secondary btn-sm', onclick: () => { if (saveGame()) showToast("Game saved!"); else showToast("Save failed."); }}, 'Save'));
-  actionBar.appendChild(h('button', {className: 'btn-secondary btn-sm', onclick: () => { if (confirm("Start a new game? Unsaved progress will be lost.")) { G = null; localStorage.removeItem("bball_gm_save"); render(); } }}, 'New Game'));
+  actionBar.appendChild(h('button', {className: 'btn-secondary btn-sm', onclick: () => confirmDialog('Start a new game?', 'Your current franchise and its save will be erased.', 'New Game', () => { G = null; localStorage.removeItem("bball_gm_save"); render(); })}, 'New Game'));
   app.appendChild(actionBar);
 
   // Roster warning
@@ -1856,11 +1875,10 @@ function renderRoster(main) {
       h('td', {className: 'text-right hide-mobile'}, p.stats.gp ? apg(p).toFixed(1) : '-'),
       h('td', {className: 'text-right'}, fmtSalary(p.contract.salary)),
       h('td', {className: 'text-right text-muted hide-mobile'}, `${p.contract.years}`),
-      h('td', {}, h('button', {className: 'btn-danger btn-sm', onclick: () => {
-        if (!confirm(`Cut ${playerName(p)}? This cannot be undone.`)) return;
+      h('td', {}, h('button', {className: 'btn-danger btn-sm', onclick: () => confirmDialog(`Cut ${playerName(p)}?`, 'They will leave your roster and become a free agent.', 'Cut Player', () => {
         const msg = releasePlayer(p.id);
         showToast(msg); render();
-      }}, 'Cut'))
+      })}, 'Cut'))
     );
     tbody.appendChild(tr);
   });
