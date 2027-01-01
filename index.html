@@ -3,10 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Leprechaun">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Lucky Leprechaun: Rainbow Run</title>
+<meta name="claude:search" content="A pixel art platformer game where a leprechaun jumps across clouds to reach a pot of gold at the end of a rainbow. Features 8 levels with increasing difficulty, crow enemies, unicorn power-ups, bouncy clouds, icy surfaces, wind gusts, and a rainbow ladder. Kid-friendly Irish-themed side-scrolling platformer with chiptune music and sound effects.">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { overflow: hidden; touch-action: none; }
@@ -278,6 +276,123 @@ function stopMusic() {
 }
 
 // ─────────────────────────────────────────────
+//  SOUND EFFECTS (synth-based)
+// ─────────────────────────────────────────────
+function playSFX(type) {
+  if (!audioCtx || audioCtx.state === 'closed') return;
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+    switch(type) {
+      case 'jump':
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(280, now);
+        osc.frequency.exponentialRampToValueAtTime(560, now + 0.08);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.start(now); osc.stop(now + 0.12);
+        break;
+      case 'doublejump':
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(400, now);
+        osc.frequency.exponentialRampToValueAtTime(800, now + 0.1);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.start(now); osc.stop(now + 0.14);
+        break;
+      case 'coin':
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.exponentialRampToValueAtTime(1320, now + 0.06);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        osc.start(now); osc.stop(now + 0.1);
+        // second tone for sparkle
+        const osc2 = audioCtx.createOscillator();
+        const gain2 = audioCtx.createGain();
+        osc2.connect(gain2); gain2.connect(audioCtx.destination);
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(1320, now + 0.06);
+        osc2.frequency.exponentialRampToValueAtTime(1760, now + 0.12);
+        gain2.gain.setValueAtTime(0.05, now + 0.06);
+        gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc2.start(now + 0.06); osc2.stop(now + 0.15);
+        break;
+      case 'stomp':
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(200, now);
+        osc.frequency.exponentialRampToValueAtTime(50, now + 0.12);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.start(now); osc.stop(now + 0.18);
+        break;
+      case 'death':
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(400, now);
+        osc.frequency.exponentialRampToValueAtTime(60, now + 0.4);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        osc.start(now); osc.stop(now + 0.4);
+        break;
+      case 'bounce':
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(660, now + 0.1);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        osc.start(now); osc.stop(now + 0.13);
+        break;
+      case 'powerup':
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.15);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.start(now); osc.stop(now + 0.3);
+        const osc3 = audioCtx.createOscillator();
+        const gain3 = audioCtx.createGain();
+        osc3.connect(gain3); gain3.connect(audioCtx.destination);
+        osc3.type = 'sine';
+        osc3.frequency.setValueAtTime(880, now + 0.15);
+        osc3.frequency.exponentialRampToValueAtTime(1320, now + 0.3);
+        gain3.gain.setValueAtTime(0.06, now + 0.15);
+        gain3.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        osc3.start(now + 0.15); osc3.stop(now + 0.45);
+        break;
+      case 'levelcomplete':
+        [0, 0.12, 0.24, 0.36, 0.48].forEach((delay, i) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.connect(g); g.connect(audioCtx.destination);
+          o.type = 'square';
+          const freqs = [523, 659, 784, 1047, 1319];
+          o.frequency.value = freqs[i];
+          g.gain.setValueAtTime(0.05, now + delay);
+          g.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.2);
+          o.start(now + delay); o.stop(now + delay + 0.2);
+        });
+        break;
+    }
+  } catch(e) {}
+}
+
+// ─────────────────────────────────────────────
+//  SCREEN SHAKE
+// ─────────────────────────────────────────────
+let shakeX = 0, shakeY = 0, shakeIntensity = 0;
+function triggerShake(intensity) { shakeIntensity = Math.max(shakeIntensity, intensity); }
+function updateShake() {
+  if (shakeIntensity > 0.3) {
+    shakeX = (Math.random() - 0.5) * shakeIntensity;
+    shakeY = (Math.random() - 0.5) * shakeIntensity;
+    shakeIntensity *= 0.82;
+  } else { shakeX = 0; shakeY = 0; shakeIntensity = 0; }
+}
+
+// ─────────────────────────────────────────────
 //  CONSTANTS
 // ─────────────────────────────────────────────
 const GRAVITY      = 0.55;
@@ -286,6 +401,8 @@ const MOVE_SPEED   = 4;
 const MAX_LIVES    = 10;
 const START_LIVES  = 3;
 const START_LEVEL  = 0;
+const COYOTE_TIME  = 6;    // frames player can still jump after leaving platform
+const JUMP_CUT_MULT = 0.4; // multiply vy by this when jump released early
 
 // ─────────────────────────────────────────────
 //  PIXEL ART SPRITES
@@ -1422,6 +1539,10 @@ let camX;
 let animFrame;
 let animTick;
 let deadTimer;
+let score = 0;
+let levelCoins = [];
+let bestLevel = 0; // highest completed level (persisted)
+let damageFlash = 0; // screen flash on taking damage
 
 let levelSelectIdx = 0; // cursor for level select screen
 
@@ -1431,11 +1552,33 @@ let windGustTimer = 5;    // countdown to next gust
 let windActiveTimer = 0;  // time remaining in current gust
 let windForce = 0;        // current wind push strength
 
+// load best level from storage
+try { bestLevel = parseInt(localStorage.getItem('leprechaun_bestLevel')) || 0; } catch(e) {}
+
 function initGame() {
   currentLevel = START_LEVEL;
   lives = START_LIVES;
+  score = 0;
   resetLevel();
   state = 'title';
+}
+
+function generateCoins(clouds) {
+  const coins = [];
+  for (let i = 0; i < clouds.length - 1; i++) {
+    const c = clouds[i];
+    const next = clouds[i + 1];
+    const gap = next.x - (c.x + c.w);
+    if (gap > 30 && gap < 350) {
+      const midX = (c.x + c.w/2 + next.x + next.w/2) / 2;
+      const midY = Math.min(c.y, next.y) - 50 - Math.random() * 30;
+      coins.push({ x: midX, y: midY, collected: false });
+    }
+    if (i % 2 === 0 && !c.ladder) {
+      coins.push({ x: c.x + c.w/2, y: c.y - 45, collected: false });
+    }
+  }
+  return coins;
 }
 
 function resetLevel() {
@@ -1499,11 +1642,15 @@ function resetLevel() {
     flying:  false,
     unicornTimer: 0,
     graceTimer: 0,
+    coyoteTimer: 0,
+    wasOnGround: false,
   };
   camX        = 0;
   animFrame   = 0;
   animTick    = 0;
   particles   = [];
+  levelCoins  = generateCoins(levelData.clouds);
+  damageFlash = 0;
   windGustTimer = 5; windActiveTimer = 0; windForce = 0; windDir = 1;
 }
 
@@ -1587,15 +1734,25 @@ window.addEventListener('keydown', e => {
 
   if (state === 'playing' && !wasDown) {
     if (['Space','ArrowUp','KeyW'].includes(e.code)) {
-      if (player.jumpsLeft > 0) {
-        player.vy = player.jumpsLeft === 2 ? JUMP_FORCE : JUMP_FORCE * 0.75;
+      // coyote time: allow first jump if recently left ground
+      if (player.jumpsLeft > 0 || (player.coyoteTimer > 0 && player.jumpsLeft === 0)) {
+        const isFirst = player.jumpsLeft === 2 || player.coyoteTimer > 0;
+        player.vy = isFirst ? JUMP_FORCE : JUMP_FORCE * 0.75;
+        playSFX(isFirst ? 'jump' : 'doublejump');
+        if (player.coyoteTimer > 0) { player.coyoteTimer = 0; player.jumpsLeft = 1; }
         player.jumpsLeft--;
         player.onGround = false;
       }
     }
   }
 });
-window.addEventListener('keyup', e => { keys[e.code] = false; });
+window.addEventListener('keyup', e => {
+  keys[e.code] = false;
+  // variable jump height: cut jump short on release
+  if (['Space','ArrowUp','KeyW'].includes(e.code) && state === 'playing' && player.vy < JUMP_FORCE * JUMP_CUT_MULT) {
+    player.vy *= JUMP_CUT_MULT;
+  }
+});
 
 canvas.addEventListener('click', (e) => {
   if (state === 'levelselect') {
@@ -1711,6 +1868,23 @@ function update() {
   const movingDown  = keys['ArrowDown']  || keys['KeyS'];
   const jumpPressed = keys['Space'] || keys['ArrowUp'] || keys['KeyW'] || touchState.jump;
 
+  // --- coin pickup check ---
+  for (const coin of levelCoins) {
+    if (coin.collected) continue;
+    const dx = (player.x + player.w/2) - coin.x;
+    const dy = (player.y + player.h/2) - coin.y;
+    if (dx*dx + dy*dy < 600) {
+      coin.collected = true;
+      score += 10;
+      playSFX('coin');
+      for (let i = 0; i < 8; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1 + Math.random() * 2;
+        particles.push({ x: coin.x, y: coin.y, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed - 1.5, life: 0.5, color: Math.random()>0.5?'#ffd600':'#ffe082', size: 3+Math.random()*3 });
+      }
+    }
+  }
+
   // --- extra life pickup check ---
   if (levelData.extraLives) {
     for (const el of levelData.extraLives) {
@@ -1720,6 +1894,7 @@ function update() {
       if (dx*dx + dy*dy < 700) {
         el.collected = true;
         if (lives < MAX_LIVES) lives++;
+        playSFX('powerup');
         // sparkle effect
         for (let i = 0; i < 15; i++) {
           const angle = Math.random() * Math.PI * 2;
@@ -1747,6 +1922,7 @@ function update() {
         player.unicornTimer = UNICORN_DURATION;
         player.graceTimer = 0;
         player.vy = 0;
+        playSFX('powerup');
       }
     }
   }
@@ -1791,10 +1967,17 @@ function update() {
     // --- normal / grace physics ---
 
     // handle touch jump (edge-detect: trigger once per press)
-    if (touchState.jump && !prevTouchJump && player.jumpsLeft > 0) {
-      player.vy = player.jumpsLeft === 2 ? JUMP_FORCE : JUMP_FORCE * 0.75;
+    if (touchState.jump && !prevTouchJump && (player.jumpsLeft > 0 || player.coyoteTimer > 0)) {
+      const isFirst = player.jumpsLeft === 2 || player.coyoteTimer > 0;
+      player.vy = isFirst ? JUMP_FORCE : JUMP_FORCE * 0.75;
+      playSFX(isFirst ? 'jump' : 'doublejump');
+      if (player.coyoteTimer > 0) { player.coyoteTimer = 0; player.jumpsLeft = 1; }
       player.jumpsLeft--;
       player.onGround = false;
+    }
+    // variable jump: cut short when touch released
+    if (!touchState.jump && prevTouchJump && player.vy < JUMP_FORCE * JUMP_CUT_MULT) {
+      player.vy *= JUMP_CUT_MULT;
     }
     prevTouchJump = touchState.jump;
 
@@ -1829,6 +2012,9 @@ function update() {
 
     if (player.x < 0) player.x = 0;
 
+    // coyote time: track when player leaves ground
+    player.wasOnGround = player.onGround;
+
     // cloud collision
     player.onGround = false;
     player.ridingCloud = null;
@@ -1860,8 +2046,24 @@ function update() {
             player.onGround = false;
             player.jumpsLeft = 2;
             player.ridingCloud = null;
+            playSFX('bounce');
+            triggerShake(6);
           }
         }
+      }
+    }
+
+    // coyote time: start timer when leaving ground without jumping
+    if (player.wasOnGround && !player.onGround && player.vy >= 0) {
+      player.coyoteTimer = COYOTE_TIME;
+    }
+    if (player.coyoteTimer > 0 && !player.onGround) player.coyoteTimer--;
+    if (player.onGround) player.coyoteTimer = 0;
+
+    // landing dust particles
+    if (player.onGround && !player.wasOnGround && player.vy >= 0) {
+      for (let i = 0; i < 6; i++) {
+        particles.push({ x: player.x + player.w/2 + (Math.random()-0.5)*20, y: player.y + player.h, vx: (Math.random()-0.5)*2.5, vy: -Math.random()*1.5, life: 0.4, color: 'rgba(220,232,245,0.6)', size: 2+Math.random()*3 });
       }
     }
 
@@ -1869,6 +2071,9 @@ function update() {
     if (player.y > H + 80) {
       lives--;
       particles = [];
+      playSFX('death');
+      triggerShake(10);
+      damageFlash = 12;
       if (lives <= 0) {
         state = 'gameover';
       } else {
@@ -1895,6 +2100,13 @@ function update() {
     player.flying = false;
     player.unicornTimer = 0;
     spawnCoins(levelData.potX + 20, levelData.potY + 10);
+    playSFX('levelcomplete');
+    triggerShake(4);
+    score += 100;
+    if (currentLevel >= bestLevel) {
+      bestLevel = currentLevel + 1;
+      try { localStorage.setItem('leprechaun_bestLevel', bestLevel); } catch(e) {}
+    }
     if (currentLevel < LEVELS.length - 1) {
       state = 'levelcomplete';
     } else {
@@ -1926,9 +2138,15 @@ function update() {
             crow.alive = false;
             spawnPoof(crow.x + CROW_W/2, crow.y + CROW_H/2);
             player.vy = JUMP_FORCE * 0.55;
+            playSFX('stomp');
+            score += 25;
+            triggerShake(4);
           } else {
             lives--;
             particles = [];
+            playSFX('death');
+            triggerShake(10);
+            damageFlash = 12;
             if (lives <= 0) { state = 'gameover'; }
             else { state = 'dead'; deadTimer = 1.5; }
             return;
@@ -1950,6 +2168,8 @@ function update() {
   if (animTick % 8 === 0) animFrame = (animFrame + 1) % 4;
 
   updateParticles();
+  updateShake();
+  if (damageFlash > 0) damageFlash--;
 }
 
 // ─────────────────────────────────────────────
@@ -2147,6 +2367,15 @@ function drawHUD() {
     ctx.fillText('x' + lives, 70 + 3 * 28, 22);
   }
 
+  // score
+  ctx.font = 'bold 13px monospace';
+  ctx.fillStyle = '#ffd600';
+  ctx.strokeStyle = '#333';
+  ctx.lineWidth = 3;
+  const scoreText = score.toString().padStart(6, '0');
+  ctx.strokeText(scoreText, 12, 48);
+  ctx.fillText(scoreText, 12, 48);
+
   // level indicator
   const levelText = 'Level ' + (currentLevel + 1);
   ctx.font = 'bold 14px monospace';
@@ -2157,6 +2386,22 @@ function drawHUD() {
   ctx.strokeText(levelText, W - 12, 28);
   ctx.fillText(levelText, W - 12, 28);
   ctx.textAlign = 'left';
+
+  // progress bar
+  const progress = Math.min(1, Math.max(0, player.x / (levelData.worldWidth - W)));
+  const barW = 160, barH = 5;
+  const bx = (W - barW) / 2, by = 10;
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.roundRect(bx, by, barW, barH, 3); ctx.fill();
+  const grad = ctx.createLinearGradient(bx, 0, bx + barW, 0);
+  grad.addColorStop(0, '#4caf50'); grad.addColorStop(1, '#ffd600');
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.roundRect(bx, by, barW * progress, barH, 3); ctx.fill();
+  // pot icon at end
+  ctx.fillStyle = '#ffd600';
+  ctx.beginPath(); ctx.arc(bx + barW + 8, by + 2, 4, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#212121';
+  ctx.fillRect(bx + barW + 5, by + 1, 6, 4);
 
   // wind indicator
   if (windActiveTimer > 0) {
@@ -2237,6 +2482,11 @@ function drawTitleScreen() {
   ctx.fillStyle = '#ccc';
   ctx.font = '14px monospace';
   ctx.fillText('Arrow Keys / WASD to move  |  Space / Up to jump  |  Double-jump!', W/2, 420);
+  if (bestLevel > 0) {
+    ctx.fillStyle = '#4caf50';
+    ctx.font = '12px monospace';
+    ctx.fillText('Best: Level ' + bestLevel + ' cleared', W/2, 445);
+  }
   ctx.textAlign = 'left';
 }
 
@@ -2277,6 +2527,13 @@ function drawLevelSelectScreen() {
     ctx.roundRect(bx, by, btnW, btnH, 10);
     ctx.fill();
     ctx.stroke();
+
+    // completion check mark
+    if (i < bestLevel) {
+      ctx.fillStyle = '#4caf50';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText('\u2713', bx + btnW - 16, by + 16);
+    }
 
     // level number
     ctx.fillStyle = hovered ? '#ffd600' : '#fff';
@@ -2324,10 +2581,13 @@ function drawGameOverScreen() {
   ctx.lineWidth = 5;
   ctx.strokeText('GAME OVER', W/2, H/2 - 30);
   ctx.fillText('GAME OVER', W/2, H/2 - 30);
+  ctx.fillStyle = '#ffd600';
+  ctx.font = '18px monospace';
+  ctx.fillText('Score: ' + score, W/2, H/2 + 15);
   ctx.fillStyle = '#ffe082';
   ctx.font = '20px monospace';
   const blink = Math.floor(Date.now() / 500) % 2 === 0;
-  if (blink) ctx.fillText('Press SPACE to play again!', W/2, H/2 + 30);
+  if (blink) ctx.fillText('Press SPACE to play again!', W/2, H/2 + 50);
   ctx.textAlign = 'left';
 }
 
@@ -2392,8 +2652,36 @@ function drawGameCompleteScreen() {
 // ─────────────────────────────────────────────
 //  MAIN DRAW
 // ─────────────────────────────────────────────
+function drawCoin(x, y, camX) {
+  const sx = x - camX;
+  const t = Date.now() / 300;
+  const bobY = y + Math.sin(t * 1.2 + x * 0.01) * 4;
+  // glow
+  ctx.save();
+  ctx.globalAlpha = 0.15 + Math.sin(t + x * 0.02) * 0.05;
+  const glow = ctx.createRadialGradient(sx, bobY, 2, sx, bobY, 14);
+  glow.addColorStop(0, '#ffd600');
+  glow.addColorStop(1, 'rgba(255,214,0,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(sx, bobY, 14, 0, Math.PI*2); ctx.fill();
+  ctx.globalAlpha = 1;
+  // coin body
+  const stretch = 0.5 + Math.abs(Math.sin(t * 1.5 + x * 0.02)) * 0.5;
+  ctx.fillStyle = '#ffd600';
+  ctx.beginPath(); ctx.ellipse(sx, bobY, 6 * stretch, 6, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#ffb300';
+  ctx.beginPath(); ctx.ellipse(sx, bobY, 4 * stretch, 4, 0, 0, Math.PI*2); ctx.fill();
+  // highlight
+  ctx.fillStyle = '#ffe082';
+  ctx.globalAlpha = 0.7;
+  ctx.beginPath(); ctx.ellipse(sx - 2*stretch, bobY - 2, 2*stretch, 2, 0, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+
 function draw() {
   ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  ctx.translate(shakeX, shakeY);
   drawBackground();
   drawRainbow(camX);
 
@@ -2491,6 +2779,11 @@ function draw() {
     }
   }
 
+  // draw coins
+  for (const coin of levelCoins) {
+    if (!coin.collected) drawCoin(coin.x, coin.y, camX);
+  }
+
   drawPot(levelData.potX, levelData.potY, camX);
   drawParticles(camX);
 
@@ -2522,6 +2815,14 @@ function draw() {
   }
 
   drawHUD();
+
+  ctx.restore(); // end screen shake transform
+
+  // damage flash overlay
+  if (damageFlash > 0) {
+    ctx.fillStyle = 'rgba(255,20,20,' + (damageFlash / 20) + ')';
+    ctx.fillRect(0, 0, W, H);
+  }
 
   if (state === 'title')         drawTitleScreen();
   if (state === 'levelselect')   drawLevelSelectScreen();
